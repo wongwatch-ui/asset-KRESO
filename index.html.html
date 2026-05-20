@@ -1,0 +1,1467 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AssetHub Pro - ระบบจัดการครุภัณฑ์</title>
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>
+:root{
+  --p1:#1e3a8a;--p2:#1e40af;--p3:#2563eb;--p4:#3b82f6;
+  --ac:#06b6d4;--ac2:#8b5cf6;--ok:#10b981;--warn:#f59e0b;--err:#ef4444;
+  --sw:264px;--hh:64px;
+  --bg:#f1f5f9;--card:#fff;--txt:#0f172a;--txt2:#64748b;--txt3:#94a3b8;--bdr:#e2e8f0;
+  --sh:0 1px 3px rgba(0,0,0,.07),0 4px 16px rgba(0,0,0,.04);
+  --shm:0 8px 24px rgba(0,0,0,.12),0 16px 48px rgba(0,0,0,.06);
+  --r:14px;--rs:9px;--tr:.2s cubic-bezier(.4,0,.2,1);
+  --grad:linear-gradient(135deg,var(--p1),var(--p2) 55%,var(--p3));
+  --sbg:linear-gradient(180deg,var(--p1),var(--p2) 55%,var(--p3));
+  --acl:#38bdf8;
+}
+[data-theme=dark]{--bg:#0f172a;--card:#1e293b;--txt:#f1f5f9;--txt2:#94a3b8;--txt3:#475569;--bdr:#334155;--sh:0 1px 3px rgba(0,0,0,.3),0 4px 16px rgba(0,0,0,.18);}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{font-family:'Sarabun',sans-serif;background:var(--bg);color:var(--txt);font-size:14px;line-height:1.65;transition:background .3s,color .3s}
+::-webkit-scrollbar{width:5px;height:5px}::-webkit-scrollbar-thumb{background:var(--bdr);border-radius:3px}
+
+/* LOGIN */
+#lp{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;z-index:1000;transition:opacity .5s,visibility .5s;overflow:hidden}
+#lp.h{opacity:0;visibility:hidden;pointer-events:none}
+.lbg{position:absolute;inset:0;background:var(--grad)}
+.blob{position:absolute;border-radius:50%;opacity:.1;animation:bl 9s ease-in-out infinite}
+.blob:nth-child(1){width:520px;height:520px;background:#fff;top:-160px;left:-120px}
+.blob:nth-child(2){width:380px;height:380px;background:var(--ac);bottom:-80px;right:-80px;animation-delay:3s}
+.blob:nth-child(3){width:260px;height:260px;background:var(--ac2);top:38%;left:58%;animation-delay:6s}
+@keyframes bl{0%,100%{transform:translate(0,0) scale(1)}50%{transform:translate(-18px,-24px) scale(1.07)}}
+.lc{background:rgba(255,255,255,.97);backdrop-filter:blur(24px);border-radius:28px;padding:48px 44px;width:100%;max-width:440px;box-shadow:0 40px 100px rgba(0,0,0,.3);position:relative;animation:su .6s cubic-bezier(.4,0,.2,1)}
+@keyframes su{from{opacity:0;transform:translateY(36px)}to{opacity:1;transform:translateY(0)}}
+.ll{text-align:center;margin-bottom:32px}
+.lli{width:72px;height:72px;border-radius:20px;display:inline-flex;align-items:center;justify-content:center;margin-bottom:14px;box-shadow:0 8px 28px rgba(30,64,175,.4);overflow:hidden;background:var(--grad);position:relative}
+.lli svg{width:36px;height:36px;fill:#fff}
+.lli img{width:100%;height:100%;object-fit:cover}
+.ll h1{font-size:26px;font-weight:800;color:#0f172a;letter-spacing:-.5px}
+.ll p{font-size:13px;color:#64748b;margin-top:3px}
+.lf{display:flex;flex-direction:column;gap:16px}
+.fg{position:relative}
+.fg label{display:block;font-size:11px;font-weight:700;color:#374151;margin-bottom:7px;text-transform:uppercase;letter-spacing:.6px}
+.fg input{width:100%;padding:13px 16px 13px 46px;border:1.5px solid #e5e7eb;border-radius:12px;font-size:14px;font-family:inherit;color:#0f172a;transition:var(--tr);background:#f9fafb}
+.fg input:focus{outline:none;border-color:#3b82f6;background:#fff;box-shadow:0 0 0 3px rgba(59,130,246,.12)}
+.fg .fi{position:absolute;left:14px;top:38px;width:19px;height:19px;color:#9ca3af}
+.bln{padding:15px;background:var(--grad);color:#fff;border:none;border-radius:12px;font-size:15px;font-weight:700;font-family:inherit;cursor:pointer;transition:var(--tr);box-shadow:0 4px 16px rgba(37,99,235,.4);letter-spacing:.3px;width:100%}
+.bln:hover{transform:translateY(-2px);box-shadow:0 8px 28px rgba(37,99,235,.5)}
+.lh{text-align:center;font-size:12px;color:#9ca3af;margin-top:12px}
+
+/* LAYOUT */
+#app{display:none;min-height:100vh}
+#app.v{display:flex}
+
+/* SIDEBAR */
+.sb{width:var(--sw);background:var(--sbg);height:100vh;position:fixed;left:0;top:0;display:flex;flex-direction:column;z-index:100;box-shadow:4px 0 32px rgba(30,64,175,.25);transition:transform var(--tr)}
+.sblo{padding:18px 20px 14px;border-bottom:1px solid rgba(255,255,255,.1);display:flex;align-items:center;gap:11px;cursor:pointer}
+.sblo:hover{opacity:.9}
+.sbli{width:42px;height:42px;border-radius:12px;overflow:hidden;flex-shrink:0;background:rgba(255,255,255,.18);display:flex;align-items:center;justify-content:center;box-shadow:0 2px 10px rgba(0,0,0,.22)}
+.sbli img,.sbli svg{width:100%;height:100%;object-fit:cover}
+.sbli svg{width:22px;height:22px;fill:#fff}
+.sbt h2{color:#fff;font-size:17px;font-weight:800;letter-spacing:.3px;line-height:1.2}
+.sbt span{color:rgba(255,255,255,.5);font-size:11px}
+.sbn{flex:1;padding:12px 10px;overflow-y:auto}
+.snl{color:rgba(255,255,255,.32);font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:1.8px;padding:10px 14px 4px}
+.ni{display:flex;align-items:center;gap:11px;padding:9px 13px;border-radius:11px;color:rgba(255,255,255,.7);cursor:pointer;transition:var(--tr);margin-bottom:1px;font-size:13.5px;font-weight:500;position:relative}
+.ni:hover{background:rgba(255,255,255,.1);color:#fff}
+.ni.on{background:rgba(255,255,255,.18);color:#fff;font-weight:700}
+.ni.on::before{content:'';position:absolute;left:0;top:50%;transform:translateY(-50%);width:3px;height:62%;background:var(--acl);border-radius:0 3px 3px 0}
+.ni svg{width:17px;height:17px;flex-shrink:0;stroke-width:2}
+.nb{margin-left:auto;background:rgba(239,68,68,.9);color:#fff;font-size:10px;font-weight:700;padding:2px 7px;border-radius:20px}
+.sbbot{padding:14px 10px;border-top:1px solid rgba(255,255,255,.1)}
+.sbu{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:11px;cursor:pointer}
+.sbu:hover{background:rgba(255,255,255,.1)}
+.av{border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;flex-shrink:0;overflow:hidden}
+.av img{width:100%;height:100%;object-fit:cover;border-radius:50%}
+.sui strong{color:#fff;font-size:13px;display:block;font-weight:600}
+.sui span{color:rgba(255,255,255,.5);font-size:11px}
+
+/* MAIN */
+.mn{margin-left:var(--sw);flex:1;min-height:100vh;display:flex;flex-direction:column}
+.hd{height:var(--hh);background:var(--card);border-bottom:1px solid var(--bdr);display:flex;align-items:center;padding:0 24px;gap:14px;position:sticky;top:0;z-index:50;box-shadow:0 1px 8px rgba(0,0,0,.06);transition:background .3s}
+.ht{flex:1}.ht h1{font-size:18px;font-weight:800;color:var(--txt);letter-spacing:-.3px}.ht p{font-size:12px;color:var(--txt2)}
+.srch{display:flex;align-items:center;gap:8px;background:var(--bg);border:1.5px solid var(--bdr);border-radius:11px;padding:8px 14px;width:300px;transition:var(--tr)}
+.srch:focus-within{border-color:var(--p4);box-shadow:0 0 0 3px rgba(59,130,246,.1)}
+.srch input{border:none;background:transparent;font-size:13px;font-family:inherit;color:var(--txt);outline:none;flex:1}
+.srch svg{width:15px;height:15px;color:var(--txt3);flex-shrink:0}
+.hda{display:flex;align-items:center;gap:8px}
+.ib{width:38px;height:38px;border-radius:10px;border:1.5px solid var(--bdr);background:var(--card);display:flex;align-items:center;justify-content:center;cursor:pointer;transition:var(--tr);position:relative;color:var(--txt2)}
+.ib:hover{background:var(--bg);color:var(--txt)}
+.ib svg{width:17px;height:17px}
+.nd{position:absolute;top:7px;right:7px;width:8px;height:8px;background:var(--err);border-radius:50%;border:2px solid var(--card)}
+
+/* PAGES */
+.pg{flex:1;padding:24px;display:none;overflow-y:auto}
+.pg.on{display:block;animation:fi .28s ease}
+@keyframes fi{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
+
+/* CARD */
+.card{background:var(--card);border-radius:var(--r);box-shadow:var(--sh);border:1px solid var(--bdr);transition:background .3s}
+.ch{padding:18px 20px 14px;border-bottom:1px solid var(--bdr);display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.ch h3{font-size:15px;font-weight:700;color:var(--txt)}
+.cb{padding:20px}
+
+/* STATS */
+.sg{display:grid;grid-template-columns:repeat(auto-fit,minmax(185px,1fr));gap:16px;margin-bottom:24px}
+.sc{background:var(--card);border-radius:var(--r);padding:20px;box-shadow:var(--sh);border:1px solid var(--bdr);cursor:pointer;transition:all var(--tr);position:relative;overflow:hidden}
+.sc:hover{transform:translateY(-3px);box-shadow:var(--shm)}
+.sc::after{content:'';position:absolute;top:-10px;right:-10px;width:90px;height:90px;border-radius:50%;opacity:.07}
+.sc.bl::after{background:#3b82f6}.sc.gr::after{background:#10b981}.sc.am::after{background:#f59e0b}.sc.re::after{background:#ef4444}.sc.pu::after{background:#8b5cf6}.sc.cy::after{background:#06b6d4}
+.si{width:46px;height:46px;border-radius:13px;display:flex;align-items:center;justify-content:center;margin-bottom:13px}
+.si svg{width:22px;height:22px}
+.si.bl{background:#eff6ff;color:#3b82f6}.si.gr{background:#f0fdf4;color:#10b981}.si.am{background:#fffbeb;color:#f59e0b}.si.re{background:#fef2f2;color:#ef4444}.si.pu{background:#f5f3ff;color:#8b5cf6}.si.cy{background:#ecfeff;color:#06b6d4}
+.sv{font-size:30px;font-weight:800;color:var(--txt);line-height:1;letter-spacing:-.5px}
+.sl{font-size:12px;color:var(--txt2);margin-top:4px;font-weight:500}
+.sch{font-size:11px;margin-top:9px;display:flex;align-items:center;gap:4px}
+.sch.up{color:#10b981}.sch.dn{color:#ef4444}
+
+/* TABLE */
+.tw{overflow-x:auto;border-radius:0 0 var(--r) var(--r)}
+table{width:100%;border-collapse:collapse;min-width:600px}
+th{padding:10px 14px;text-align:left;font-size:10.5px;font-weight:700;color:var(--txt2);text-transform:uppercase;letter-spacing:.9px;border-bottom:2px solid var(--bdr);background:var(--bg);white-space:nowrap}
+td{padding:11px 14px;border-bottom:1px solid var(--bdr);font-size:13px;color:var(--txt);vertical-align:middle}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:rgba(59,130,246,.02)}
+.act-btns{display:flex;gap:3px;justify-content:center}
+
+/* BADGES */
+.bg{display:inline-flex;align-items:center;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:700;gap:4px;white-space:nowrap}
+.bg::before{content:'';width:5px;height:5px;border-radius:50%;background:currentColor}
+.bg.ok{background:#f0fdf4;color:#15803d}.bg.rp{background:#fef3c7;color:#b45309}.bg.bw{background:#eff6ff;color:#1d4ed8}.bg.rt{background:#fef2f2;color:#dc2626}.bg.pn{background:#f5f3ff;color:#6d28d9}.bg.dn{background:#f0fdf4;color:#15803d}.bg.if{background:#ecfeff;color:#0e7490}.bg.wn{background:#fffbeb;color:#b45309}
+
+/* GRID */
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+
+/* FORM */
+.fr{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:13px;margin-bottom:13px}
+.fd{display:flex;flex-direction:column;gap:5px}
+.fd label{font-size:11px;font-weight:700;color:var(--txt2);text-transform:uppercase;letter-spacing:.5px}
+.fd input,.fd select,.fd textarea{padding:10px 14px;border:1.5px solid var(--bdr);border-radius:var(--rs);font-size:13px;font-family:inherit;color:var(--txt);background:var(--card);transition:var(--tr)}
+.fd input:focus,.fd select:focus,.fd textarea:focus{outline:none;border-color:var(--p4);box-shadow:0 0 0 3px rgba(59,130,246,.1)}
+.fd textarea{resize:vertical;min-height:76px}
+
+/* BUTTONS */
+.btn{padding:9px 18px;border-radius:var(--rs);font-size:13px;font-weight:600;font-family:inherit;cursor:pointer;transition:var(--tr);border:none;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;line-height:1.3}
+.btn svg{width:14px;height:14px;flex-shrink:0}
+.bp{background:var(--grad);color:#fff;box-shadow:0 2px 10px rgba(37,99,235,.3)}
+.bp:hover{transform:translateY(-1px);box-shadow:0 5px 16px rgba(37,99,235,.42)}
+.bs{background:var(--bg);color:var(--txt);border:1.5px solid var(--bdr)}
+.bs:hover{background:var(--bdr)}
+.bd{background:#fef2f2;color:#dc2626;border:1.5px solid #fecaca}
+.bd:hover{background:#dc2626;color:#fff}
+.bgn{background:#f0fdf4;color:#15803d;border:1.5px solid #bbf7d0}
+.bgn:hover{background:#15803d;color:#fff}
+.bsm{padding:6px 11px;font-size:12px}
+.bic{width:32px;height:32px;padding:0;justify-content:center;border-radius:8px}
+
+/* PAGE HEADER */
+.ph{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:20px;gap:14px;flex-wrap:wrap}
+.phl h2{font-size:22px;font-weight:800;color:var(--txt);letter-spacing:-.3px}
+.phl p{font-size:13px;color:var(--txt2);margin-top:2px}
+.phr{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+
+/* FILTER */
+.fb{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:16px}
+.fc{padding:6px 14px;border-radius:20px;font-size:12px;font-weight:600;cursor:pointer;border:1.5px solid var(--bdr);background:var(--card);color:var(--txt2);transition:var(--tr)}
+.fc.on{background:var(--p2);color:#fff;border-color:var(--p2)}
+.fc:hover:not(.on){border-color:var(--p4);color:var(--p2)}
+
+/* ASSET CARD IMAGE */
+.asset-img{width:44px;height:44px;border-radius:10px;object-fit:cover;background:var(--bg);border:1.5px solid var(--bdr);flex-shrink:0;display:flex;align-items:center;justify-content:center;color:var(--txt3);overflow:hidden}
+.asset-img img{width:100%;height:100%;object-fit:cover}
+.asset-info{flex:1;min-width:0}
+.asset-info strong{display:block;font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.asset-info small{font-size:11px;color:var(--txt2);font-family:monospace}
+
+/* AGE BAR */
+.age-wrap{display:flex;align-items:center;gap:6px}
+.age-bar{flex:1;height:5px;background:var(--bdr);border-radius:3px;overflow:hidden;min-width:50px}
+.age-fill{height:100%;border-radius:3px;transition:width .6s}
+
+/* MODAL */
+.mo{position:fixed;inset:0;background:rgba(0,0,0,.52);backdrop-filter:blur(5px);display:flex;align-items:center;justify-content:center;z-index:500;opacity:0;visibility:hidden;transition:var(--tr)}
+.mo.on{opacity:1;visibility:visible}
+.mc{background:var(--card);border-radius:22px;padding:32px;max-width:580px;width:92%;box-shadow:var(--shm);transform:scale(.95);transition:transform var(--tr);max-height:92vh;overflow-y:auto}
+.mo.on .mc{transform:scale(1)}
+.mh{display:flex;align-items:center;justify-content:space-between;margin-bottom:22px}
+.mh h2{font-size:18px;font-weight:800}
+.mh .xbtn{width:32px;height:32px;border-radius:8px;background:var(--bg);border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;color:var(--txt2)}
+.mh .xbtn:hover{background:var(--bdr)}
+
+/* IMAGE UPLOAD */
+.img-up{border:2px dashed var(--bdr);border-radius:14px;padding:24px;text-align:center;cursor:pointer;transition:var(--tr);position:relative;overflow:hidden;background:var(--bg)}
+.img-up:hover{border-color:var(--p4);background:rgba(59,130,246,.03)}
+.img-up input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer}
+.img-up .preview-wrap{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-bottom:12px}
+.img-up .prev-img{width:72px;height:72px;border-radius:10px;object-fit:cover;border:2px solid var(--bdr)}
+.cam-btn{display:inline-flex;align-items:center;gap:6px;padding:8px 16px;border-radius:8px;border:1.5px solid var(--p4);color:var(--p4);background:transparent;cursor:pointer;font-size:12px;font-weight:600;font-family:inherit;transition:var(--tr);margin-top:8px}
+.cam-btn:hover{background:var(--p4);color:#fff}
+
+/* AVATAR UPLOAD */
+.av-up{position:relative;width:80px;height:80px;margin:0 auto 16px}
+.av-up .av{width:80px;height:80px;font-size:28px}
+.av-up-btn{position:absolute;bottom:-4px;right:-4px;width:28px;height:28px;border-radius:50%;background:var(--p2);border:2px solid var(--card);display:flex;align-items:center;justify-content:center;cursor:pointer;color:#fff}
+.av-up-btn svg{width:13px;height:13px}
+.av-up input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer;border-radius:50%}
+
+/* PROGRESS */
+.prg{height:6px;background:var(--bdr);border-radius:3px;overflow:hidden;margin-top:5px}
+.prg-b{height:100%;border-radius:3px;transition:width .7s cubic-bezier(.4,0,.2,1)}
+
+/* TIMELINE */
+.tl{display:flex;flex-direction:column}
+.tli{display:flex;gap:13px;position:relative;padding-bottom:16px}
+.tli:last-child{padding-bottom:0}
+.tli:not(:last-child)::before{content:'';position:absolute;left:13px;top:27px;bottom:0;width:1px;background:var(--bdr)}
+.tld{width:27px;height:27px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;border:2px solid}
+.tld svg{width:12px;height:12px}
+.tld.bl{background:#eff6ff;color:#3b82f6;border-color:#bfdbfe}
+.tld.gr{background:#f0fdf4;color:#10b981;border-color:#bbf7d0}
+.tld.am{background:#fffbeb;color:#f59e0b;border-color:#fde68a}
+.tld.re{background:#fef2f2;color:#ef4444;border-color:#fecaca}
+.tld.pu{background:#f5f3ff;color:#8b5cf6;border-color:#ddd6fe}
+.tlc{flex:1}.tlt{font-size:13px;font-weight:600;color:var(--txt)}.tls{font-size:11px;color:var(--txt2);margin-top:1px}
+
+/* TOAST */
+.toast{position:fixed;bottom:24px;right:24px;background:var(--card);border-radius:14px;padding:14px 18px;box-shadow:var(--shm);display:flex;align-items:center;gap:12px;z-index:900;min-width:290px;max-width:380px;transform:translateX(130%);transition:transform .3s cubic-bezier(.4,0,.2,1);border-left:4px solid var(--ok)}
+.toast.sh{transform:translateX(0)}
+.toast.tw{border-left-color:var(--warn)}
+.toast.te{border-left-color:var(--err)}
+.ttic svg{width:20px;height:20px}
+.tttx strong{display:block;font-size:13px;font-weight:700;color:var(--txt)}
+.tttx span{font-size:12px;color:var(--txt2)}
+
+/* NOTIF PANEL */
+.np{position:fixed;top:var(--hh);right:0;width:360px;height:calc(100vh - var(--hh));background:var(--card);border-left:1px solid var(--bdr);z-index:200;transform:translateX(100%);transition:transform .3s cubic-bezier(.4,0,.2,1);box-shadow:-4px 0 24px rgba(0,0,0,.08);display:flex;flex-direction:column}
+.np.on{transform:translateX(0)}
+.nph{padding:18px 18px 12px;border-bottom:1px solid var(--bdr);display:flex;align-items:center;justify-content:space-between}
+.nph h3{font-size:15px;font-weight:700}
+.npl{flex:1;overflow-y:auto;padding:10px}
+.npi{padding:13px;border-radius:10px;background:var(--bg);margin-bottom:7px;border-left:3px solid var(--p4);cursor:pointer;transition:var(--tr)}
+.npi:hover{background:var(--bdr)}
+.npi.we{border-left-color:var(--warn)}.npi.ee{border-left-color:var(--err)}.npi.ge{border-left-color:var(--ok)}
+.npi-t{font-size:13px;font-weight:600;color:var(--txt)}
+.npi-s{font-size:11px;color:var(--txt2);margin-top:2px}
+.npi-tm{font-size:10px;color:var(--txt3);margin-top:4px}
+
+/* SETTINGS TABS */
+.stabs{display:flex;gap:2px;padding:4px;background:var(--bg);border-radius:12px;margin-bottom:22px;flex-wrap:wrap}
+.stab{padding:9px 16px;border-radius:9px;font-size:13px;font-weight:600;cursor:pointer;transition:var(--tr);color:var(--txt2)}
+.stab.on{background:var(--card);color:var(--txt);box-shadow:var(--sh)}
+.stab:hover:not(.on){color:var(--txt)}
+.stpg{display:none}.stpg.on{display:block;animation:fi .2s ease}
+
+/* COLOR SWATCHES */
+.cg{display:grid;grid-template-columns:repeat(6,1fr);gap:10px}
+.csw{aspect-ratio:1;border-radius:12px;cursor:pointer;transition:var(--tr);position:relative;border:3px solid transparent}
+.csw:hover{transform:scale(1.08)}
+.csw.ch::after{content:'✓';position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:16px;text-shadow:0 1px 3px rgba(0,0,0,.4)}
+.csw.ch{border-color:rgba(0,0,0,.3)}
+
+/* LOGO UPLOAD */
+.lup{border:2px dashed var(--bdr);border-radius:16px;padding:28px;text-align:center;cursor:pointer;transition:var(--tr);position:relative;overflow:hidden}
+.lup:hover{border-color:var(--p4);background:rgba(59,130,246,.03)}
+.lup input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer}
+#lprev{width:80px;height:80px;border-radius:16px;object-fit:cover;margin:0 auto 10px;display:none}
+#lprev.sh{display:block}
+
+/* TOGGLE */
+.tgl{width:44px;height:24px;background:var(--bdr);border-radius:12px;position:relative;cursor:pointer;transition:var(--tr);flex-shrink:0}
+.tgl.on{background:var(--ok)}
+.tgl::after{content:'';position:absolute;width:18px;height:18px;background:#fff;border-radius:50%;top:3px;left:3px;transition:var(--tr);box-shadow:0 1px 4px rgba(0,0,0,.2)}
+.tgl.on::after{left:23px}
+
+/* CATEGORY CARD */
+.cat-card{background:var(--card);border-radius:var(--r);box-shadow:var(--sh);border:1px solid var(--bdr);transition:all var(--tr);cursor:default}
+.cat-card:hover{transform:translateY(-2px);box-shadow:var(--shm)}
+.cc-head{padding:16px 16px 12px;border-bottom:1px solid var(--bdr);display:flex;align-items:center;gap:10px}
+.cc-icon{width:42px;height:42px;border-radius:11px;display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0}
+.cc-body{padding:14px 16px}
+
+/* SEARCH IN TABLE */
+.tbl-search{display:flex;align-items:center;gap:8px;background:var(--bg);border:1.5px solid var(--bdr);border-radius:9px;padding:7px 12px;width:240px;transition:var(--tr)}
+.tbl-search:focus-within{border-color:var(--p4)}
+.tbl-search input{border:none;background:transparent;font-size:12px;font-family:inherit;color:var(--txt);outline:none;flex:1}
+.tbl-search svg{width:13px;height:13px;color:var(--txt3)}
+
+/* CHART */
+.chart-c{position:relative;height:230px}
+
+/* LOADING BAR */
+#lb{position:fixed;top:0;left:0;right:0;height:3px;z-index:9999;transform:scaleX(0);transform-origin:left}
+#lb.go{animation:lbg .9s ease forwards}
+@keyframes lbg{0%{transform:scaleX(0)}80%{transform:scaleX(.85)}100%{transform:scaleX(1)}}
+
+/* SCAN ANIM */
+.scna{width:80px;height:80px;border-radius:16px;background:rgba(59,130,246,.1);display:flex;align-items:center;justify-content:center;margin:0 auto 16px;animation:pls 2s ease-in-out infinite}
+@keyframes pls{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.08);opacity:.7}}
+
+/* IMPORT ZONE */
+.iz{border:2px dashed var(--bdr);border-radius:14px;padding:36px;text-align:center;cursor:pointer;transition:var(--tr)}
+.iz:hover,.iz.drag{border-color:var(--p4);background:rgba(59,130,246,.04)}
+
+/* FLOOR PLAN */
+.fp{background:linear-gradient(135deg,var(--bg),rgba(59,130,246,.05));border-radius:16px;padding:20px;position:relative;min-height:320px;border:1px solid var(--bdr)}
+.room{position:absolute;border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:11px;font-weight:600;cursor:pointer;transition:all var(--tr);border:2px solid rgba(255,255,255,.6);text-align:center}
+.room:hover{transform:scale(1.04);z-index:10;box-shadow:0 4px 16px rgba(0,0,0,.15)}
+.room .rn{font-weight:700;font-size:11.5px;padding:0 4px}
+.room .rc{font-size:10px;opacity:.85}
+
+/* REPORT SUMMARY */
+.rsm{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin-bottom:20px}
+.rsmi{background:var(--card);padding:18px;border-radius:var(--r);box-shadow:var(--sh);border:1px solid var(--bdr);text-align:center}
+.rn{font-size:30px;font-weight:800;letter-spacing:-.5px}
+
+/* NOTI EVENTS */
+.ne-row{display:flex;align-items:center;justify-content:space-between;padding:13px 0;border-bottom:1px solid var(--bdr)}
+.ne-row:last-child{border-bottom:none}
+.ne-info h4{font-size:13px;font-weight:700;color:var(--txt)}
+.ne-info p{font-size:12px;color:var(--txt2);margin-top:2px}
+
+@media(max-width:768px){
+  .sb{transform:translateX(-100%)}.sb.on{transform:translateX(0)}
+  .mn{margin-left:0}.g2{grid-template-columns:1fr}.g3{grid-template-columns:1fr 1fr}
+  .sg{grid-template-columns:1fr 1fr}
+}
+
+/* AV COLOR VARIANTS */
+.av1{background:linear-gradient(135deg,#3b82f6,#8b5cf6)}
+.av2{background:linear-gradient(135deg,#10b981,#06b6d4)}
+.av3{background:linear-gradient(135deg,#f59e0b,#ef4444)}
+.av4{background:linear-gradient(135deg,#ec4899,#8b5cf6)}
+</style>
+</head>
+<body>
+<div id="lb"></div>
+
+<!-- LOGIN -->
+<div id="lp">
+  <div class="lbg"><div class="blob"></div><div class="blob"></div><div class="blob"></div></div>
+  <div class="lc">
+    <div class="ll">
+      <div class="lli" id="llw"><svg viewBox="0 0 24 24"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg></div>
+      <h1 id="lsn">AssetHub Pro</h1><p id="lon">ระบบจัดการครุภัณฑ์อัจฉริยะ</p>
+    </div>
+    <form class="lf" onsubmit="doLogin(event)">
+      <div class="fg"><label>ชื่อผู้ใช้</label><div style="position:relative"><input type="text" value="admin" required><svg class="fi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg></div></div>
+      <div class="fg"><label>รหัสผ่าน</label><div style="position:relative"><input type="password" value="1234" required><svg class="fi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></div></div>
+      <button type="submit" class="bln">เข้าสู่ระบบ</button>
+    </form>
+    <p class="lh">Demo: admin / 1234</p>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="app">
+<aside class="sb" id="sidebar">
+  <div class="sblo" onclick="nav('dashboard')">
+    <div class="sbli" id="sbli"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg></div>
+    <div class="sbt"><h2 id="sbsn">AssetHub Pro</h2><span id="sbon">จัดการครุภัณฑ์</span></div>
+  </div>
+  <nav class="sbn">
+    <div class="snl">หน้าหลัก</div>
+    <div class="ni on" id="n-dashboard" onclick="nav('dashboard',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>Dashboard</div>
+    <div class="snl">ข้อมูลครุภัณฑ์</div>
+    <div class="ni" id="n-assets" onclick="nav('assets',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M20 7H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2z"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>ทะเบียนครุภัณฑ์</div>
+    <div class="ni" id="n-categories" onclick="nav('categories',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M4 7v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7"/><rect x="2" y="3" width="20" height="4" rx="1"/></svg>ประเภทครุภัณฑ์</div>
+    <div class="ni" id="n-locations" onclick="nav('locations',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>ที่ตั้งครุภัณฑ์</div>
+    <div class="ni" id="n-floorplan" onclick="nav('floorplan',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg>แผนผังอาคาร</div>
+    <div class="snl">การดำเนินการ</div>
+    <div class="ni" id="n-repairs" onclick="nav('repairs',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>แจ้งซ่อม<span class="nb">3</span></div>
+    <div class="ni" id="n-borrow" onclick="nav('borrow',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M8 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-3M15 3h6v6M10 14L21 3"/></svg>ยืม-คืน</div>
+    <div class="ni" id="n-inspect" onclick="nav('inspect',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>ตรวจสอบ</div>
+    <div class="ni" id="n-qr" onclick="nav('qr',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3M17 14h3M14 17v3"/></svg>QR Code</div>
+    <div class="ni" id="n-scanner" onclick="nav('scanner',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><rect x="7" y="7" width="10" height="10" rx="1"/></svg>สแกน Barcode</div>
+    <div class="snl">รายงาน & ระบบ</div>
+    <div class="ni" id="n-import" onclick="nav('import',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>นำเข้าข้อมูล</div>
+    <div class="ni" id="n-reports" onclick="nav('reports',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/></svg>รายงาน</div>
+    <div class="ni" id="n-users" onclick="nav('users',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>ผู้ใช้งาน</div>
+    <div class="ni" id="n-notifications" onclick="nav('notifications',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>ตั้งค่าแจ้งเตือน</div>
+    <div class="ni" id="n-settings" onclick="nav('settings',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>ตั้งค่าระบบ</div>
+  </nav>
+  <div class="sbbot">
+    <div class="sbu" onclick="doLogout()">
+      <div class="av av1" style="width:36px;height:36px;font-size:14px" id="sbAvatar">A</div>
+      <div class="sui" style="flex:1"><strong id="sbUN">ผู้ดูแลระบบ</strong><span>admin@asset.local</span></div>
+      <svg viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,0.4)" stroke-width="2" style="width:14px;height:14px;flex-shrink:0"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>
+    </div>
+  </div>
+</aside>
+
+<div class="mn">
+  <header class="hd">
+    <div class="ht"><h1 id="ptitle">Dashboard</h1><p id="psub">ภาพรวมระบบจัดการครุภัณฑ์</p></div>
+    <div class="srch"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg><input type="text" placeholder="ค้นหาครุภัณฑ์..." oninput="gSearch(this.value)" id="gsearch"></div>
+    <div class="hda">
+      <div class="ib" onclick="toggleDark()" title="Dark Mode"><svg id="dico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg></div>
+      <div class="ib" onclick="toggleNP()" title="แจ้งเตือน"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg><span class="nd" id="ndt"></span></div>
+      <div class="ib" onclick="nav('settings',document.getElementById('n-settings'))"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></div>
+    </div>
+  </header>
+
+  <!-- NOTIFICATION PANEL -->
+  <div class="np" id="np">
+    <div class="nph"><h3>🔔 การแจ้งเตือน</h3><button class="btn bs bsm" onclick="markRead()">อ่านทั้งหมด</button></div>
+    <div class="npl" id="npl"></div>
+  </div>
+
+  <!-- DASHBOARD -->
+  <div class="pg on" id="p-dashboard">
+    <div class="sg">
+      <div class="sc bl" onclick="nav('assets')"><div class="si bl"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 7H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2z"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg></div><div class="sv" id="s1">0</div><div class="sl">ครุภัณฑ์ทั้งหมด</div><div class="sch up"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:11px;height:11px"><polyline points="18 15 12 9 6 15"/></svg>+12 จากเดือนที่แล้ว</div></div>
+      <div class="sc gr"><div class="si gr"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/></svg></div><div class="sv" id="s2">0</div><div class="sl">ใช้งานปกติ</div><div class="sch up">98.2% ของทั้งหมด</div></div>
+      <div class="sc am" onclick="nav('repairs')"><div class="si am"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg></div><div class="sv" id="s3">0</div><div class="sl">รอซ่อม/ซ่อมอยู่</div><div class="sch dn">2 งานเร่งด่วน</div></div>
+      <div class="sc pu" onclick="nav('borrow')"><div class="si pu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-3M15 3h6v6M10 14L21 3"/></svg></div><div class="sv" id="s4">0</div><div class="sl">ยืมออกอยู่</div><div class="sch dn">3 ครบกำหนดสัปดาห์นี้</div></div>
+      <div class="sc cy"><div class="si cy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg></div><div class="sv" id="s5">0</div><div class="sl">ครบกำหนดตรวจสอบ</div><div class="sch dn">ต้องดำเนินการ</div></div>
+      <div class="sc re"><div class="si re"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg></div><div class="sv" id="s6">0</div><div class="sl">แจ้งเตือนทั้งหมด</div><div class="sch dn">ต้องดำเนินการ</div></div>
+    </div>
+    <div class="g2">
+      <div class="card"><div class="ch"><h3>📊 ครุภัณฑ์ตามประเภท</h3><button class="btn bs bsm" onclick="nav('reports')">ดูรายงาน</button></div><div class="cb"><div class="chart-c"><canvas id="tChart"></canvas></div></div></div>
+      <div class="card"><div class="ch"><h3>📈 สถิติรายเดือน</h3></div><div class="cb"><div class="chart-c"><canvas id="mChart"></canvas></div></div></div>
+    </div>
+    <div class="g2" style="margin-top:20px">
+      <div class="card"><div class="ch"><h3>⏰ กิจกรรมล่าสุด</h3></div><div class="cb"><div class="tl" id="actFeed"></div></div></div>
+      <div class="card"><div class="ch"><h3>🗺️ สถานะตามพื้นที่</h3><button class="btn bs bsm" onclick="nav('floorplan')">ดูแผนผัง</button></div><div class="cb" id="locStats"></div></div>
+    </div>
+  </div>
+
+  <!-- ASSETS -->
+  <div class="pg" id="p-assets">
+    <div class="ph">
+      <div class="phl"><h2>ทะเบียนครุภัณฑ์</h2><p>รายการครุภัณฑ์ทั้งหมด</p></div>
+      <div class="phr">
+        <div class="tbl-search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg><input type="text" placeholder="ค้นหา..." oninput="searchAssets(this.value)" id="assetQ"></div>
+        <button class="btn bs" onclick="exportExcel()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>Excel</button>
+        <button class="btn bs" onclick="nav('import')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>นำเข้า</button>
+        <button class="btn bp" onclick="openMo('moAsset')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>เพิ่มครุภัณฑ์</button>
+      </div>
+    </div>
+    <div class="fb" id="afilters">
+      <div class="fc on" onclick="filterA('all',this)">ทั้งหมด</div>
+      <div class="fc" onclick="filterA('active',this)">ปกติ</div>
+      <div class="fc" onclick="filterA('repair',this)">ซ่อม</div>
+      <div class="fc" onclick="filterA('borrow',this)">ยืมออก</div>
+      <div class="fc" onclick="filterA('retire',this)">เลิกใช้</div>
+      <select class="fc" style="appearance:none" onchange="filterAType(this.value)">
+        <option value="">ทุกประเภท</option>
+        <option>ครุภัณฑ์คอมพิวเตอร์</option><option>ครุภัณฑ์สำนักงาน</option><option>ครุภัณฑ์ไฟฟ้าและวิทยุ</option><option>ครุภัณฑ์โฆษณาและเผยแพร่</option><option>ครุภัณฑ์งานบ้านงานครัว</option>
+      </select>
+    </div>
+    <div class="card">
+      <div class="tw">
+        <table>
+          <thead><tr>
+            <th>รูป</th><th>รหัส / ชื่อ</th><th>ประเภท</th><th>ที่ตั้ง</th><th>สถานะ</th>
+            <th>มูลค่า</th><th>อายุ(ปี)</th><th>อายุปัจจุบัน</th><th>อายุคงเหลือ</th>
+            <th style="text-align:center">จัดการ</th>
+          </tr></thead>
+          <tbody id="aTbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- CATEGORIES -->
+  <div class="pg" id="p-categories">
+    <div class="ph">
+      <div class="phl"><h2>ประเภทครุภัณฑ์</h2><p>จัดการหมวดหมู่ตามระบบราชการไทย</p></div>
+      <button class="btn bp" onclick="openCatMo()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>เพิ่มประเภท</button>
+    </div>
+    <div class="card"><div class="tw"><table>
+      <thead><tr><th>รหัส</th><th>ไอคอน</th><th>ชื่อประเภท</th><th>คำอธิบาย</th><th>จำนวน</th><th style="text-align:center">จัดการ</th></tr></thead>
+      <tbody id="catTbody"></tbody>
+    </table></div></div>
+  </div>
+
+  <!-- LOCATIONS -->
+  <div class="pg" id="p-locations">
+    <div class="ph">
+      <div class="phl"><h2>ที่ตั้งครุภัณฑ์</h2><p>จัดการสถานที่จัดเก็บ</p></div>
+      <button class="btn bp" onclick="openLocMo()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>เพิ่มที่ตั้ง</button>
+    </div>
+    <div class="card"><div class="tw"><table>
+      <thead><tr><th>รหัส</th><th>ชื่อสถานที่</th><th>อาคาร</th><th>ชั้น</th><th>ห้อง</th><th>ผู้รับผิดชอบ</th><th>จำนวน</th><th style="text-align:center">จัดการ</th></tr></thead>
+      <tbody id="locTbody"></tbody>
+    </table></div></div>
+  </div>
+
+  <!-- FLOORPLAN -->
+  <div class="pg" id="p-floorplan">
+    <div class="ph"><div class="phl"><h2>แผนผังอาคาร</h2><p>ตำแหน่งครุภัณฑ์บน Floor Plan</p></div><div class="phr"><select class="btn bs" style="appearance:none"><option>อาคาร A</option><option>อาคาร B</option></select></div></div>
+    <div class="g2"><div class="card"><div class="ch"><h3>🗺️ Floor Plan - อาคาร A ชั้น 1</h3></div><div class="cb"><div class="fp" id="fp"></div></div></div><div class="card"><div class="ch"><h3>📋 รายละเอียดห้อง</h3></div><div class="cb"><div id="roomDet"><p style="color:var(--txt2);text-align:center;padding:40px 0">คลิกห้องเพื่อดูรายละเอียด</p></div></div></div></div>
+  </div>
+
+  <!-- REPAIRS -->
+  <div class="pg" id="p-repairs">
+    <div class="ph">
+      <div class="phl"><h2>รายการแจ้งซ่อม</h2><p>ติดตามการซ่อมบำรุง</p></div>
+      <button class="btn bp" onclick="openRepairMo()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>แจ้งซ่อมใหม่</button>
+    </div>
+    <div class="card"><div class="tw"><table>
+      <thead><tr><th>รูป</th><th>รหัส</th><th>ครุภัณฑ์</th><th>อาการ</th><th>ผู้แจ้ง</th><th>วันที่</th><th>สถานะ</th><th>ความเร่งด่วน</th><th style="text-align:center">จัดการ</th></tr></thead>
+      <tbody id="repTbody"></tbody>
+    </table></div></div>
+  </div>
+
+  <!-- BORROW -->
+  <div class="pg" id="p-borrow">
+    <div class="ph">
+      <div class="phl"><h2>ยืม-คืนครุภัณฑ์</h2><p>บันทึกการยืมและคืน</p></div>
+      <button class="btn bp" onclick="openBorrowMo()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>บันทึกการยืม</button>
+    </div>
+    <div class="card"><div class="tw"><table>
+      <thead><tr><th>เอกสาร</th><th>รหัส</th><th>ครุภัณฑ์</th><th>ผู้ยืม</th><th>วันที่ยืม</th><th>กำหนดคืน</th><th>สถานะ</th><th style="text-align:center">จัดการ</th></tr></thead>
+      <tbody id="borTbody"></tbody>
+    </table></div></div>
+  </div>
+
+  <!-- INSPECT -->
+  <div class="pg" id="p-inspect">
+    <div class="ph"><div class="phl"><h2>ตรวจสอบครุภัณฑ์</h2><p>บันทึกผลการตรวจสอบประจำงวด</p></div><button class="btn bp" onclick="toast('บันทึก','บันทึกผลการตรวจสอบแล้ว','ok')">บันทึกผล</button></div>
+    <div class="g2">
+      <div class="card"><div class="ch"><h3>📋 รายการตรวจสอบ</h3><span style="font-size:12px;color:var(--ok)">งวด พ.ค. 2567</span></div><div class="cb"><div id="chklist"></div></div></div>
+      <div class="card"><div class="ch"><h3>📊 สถิติ</h3></div><div class="cb">
+        <div style="text-align:center;padding:20px 0"><div style="font-size:52px;font-weight:800;color:var(--ok)" id="ipct">0%</div><div style="font-size:13px;color:var(--txt2)">ผ่านการตรวจสอบ</div></div>
+        <div><div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:5px"><span>ผ่านเกณฑ์</span><span style="color:var(--ok);font-weight:700" id="ipcnt">0</span></div><div class="prg"><div class="prg-b" id="ibar" style="background:var(--ok);width:0%"></div></div></div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px">
+          <div style="text-align:center;padding:14px;background:var(--bg);border-radius:12px"><div style="font-size:26px;font-weight:800;color:var(--warn)">8</div><div style="font-size:11px;color:var(--txt2)">ต้องซ่อมบำรุง</div></div>
+          <div style="text-align:center;padding:14px;background:var(--bg);border-radius:12px"><div style="font-size:26px;font-weight:800;color:var(--err)">3</div><div style="font-size:11px;color:var(--txt2)">เลิกใช้งาน</div></div>
+        </div>
+      </div></div>
+    </div>
+  </div>
+
+  <!-- QR CODE -->
+  <div class="pg" id="p-qr">
+    <div class="ph"><div class="phl"><h2>QR Code</h2><p>สร้างและพิมพ์ QR Code</p></div></div>
+    <div class="g2">
+      <div class="card"><div class="ch"><h3>🔍 เลือกครุภัณฑ์</h3></div><div class="cb">
+        <div style="display:flex;flex-direction:column;gap:12px">
+          <div class="fd"><label>รหัสครุภัณฑ์</label><input type="text" id="qrC" value="AS-00312" oninput="updQR()"></div>
+          <div class="fd"><label>ชื่อครุภัณฑ์</label><input type="text" id="qrN" value="กล้อง Canon EOS R50" oninput="updQR()"></div>
+          <div class="fd"><label>ที่ตั้ง</label><input type="text" id="qrL" value="อาคาร A ชั้น 2 ห้อง 201" oninput="updQR()"></div>
+          <div class="fd"><label>จำนวน</label><input type="number" value="1" min="1" max="100"></div>
+          <div style="display:flex;gap:8px;margin-top:4px">
+            <button class="btn bp" style="flex:1" onclick="toast('พิมพ์','QR Code ส่งไปยังเครื่องพิมพ์','ok')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>พิมพ์</button>
+            <button class="btn bs" onclick="toast('ดาวน์โหลด','PNG ถูกบันทึกแล้ว','ok')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>PNG</button>
+          </div>
+        </div>
+      </div></div>
+      <div class="card"><div class="ch"><h3>🖨️ ตัวอย่าง QR</h3></div><div class="cb" style="display:flex;flex-direction:column;align-items:center;gap:14px">
+        <div style="background:#fff;padding:22px;border-radius:18px;border:2px dashed var(--bdr);display:flex;flex-direction:column;align-items:center;gap:10px;width:100%;max-width:260px">
+          <div style="font-size:10px;font-weight:700;color:var(--txt2);text-transform:uppercase;letter-spacing:1px" id="qrOrg">AssetHub Pro</div>
+          <div id="qrcode"></div>
+          <div style="text-align:center"><div style="font-size:13px;font-weight:700" id="qrDN">กล้อง Canon EOS R50</div><div style="font-size:11px;color:var(--txt2);font-family:monospace;margin-top:2px" id="qrDC">AS-00312</div><div style="font-size:10px;color:var(--txt3);margin-top:3px" id="qrDL">อาคาร A ชั้น 2</div></div>
+        </div>
+        <p style="font-size:12px;color:var(--txt2);text-align:center">สแกนเพื่อดูข้อมูลครุภัณฑ์</p>
+      </div></div>
+    </div>
+  </div>
+
+  <!-- SCANNER -->
+  <div class="pg" id="p-scanner">
+    <div class="ph"><div class="phl"><h2>สแกน Barcode / QR Code</h2><p>ค้นหาด้วยการสแกน</p></div></div>
+    <div class="g2">
+      <div class="card"><div class="ch"><h3>📷 กล้องสแกน</h3></div><div class="cb">
+        <div style="border:2px dashed var(--bdr);border-radius:14px;padding:36px;text-align:center;cursor:pointer;transition:var(--tr)" onclick="simScan()" onmouseover="this.style.borderColor='var(--p4)'" onmouseout="this.style.borderColor='var(--bdr)'">
+          <div class="scna"><svg viewBox="0 0 24 24" fill="none" stroke="#3b82f6" stroke-width="1.5" style="width:40px;height:40px"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><rect x="7" y="7" width="10" height="10" rx="1"/></svg></div>
+          <p style="font-weight:700;margin-bottom:6px">แตะเพื่อเปิดกล้อง</p>
+          <p style="font-size:12px;color:var(--txt2)">รองรับ QR Code, Code128, EAN-13</p>
+        </div>
+        <div class="fd" style="margin-top:14px"><label>หรือพิมพ์รหัสด้วยตนเอง</label>
+          <div style="display:flex;gap:8px"><input type="text" id="manC" placeholder="AS-00312 หรือ barcode..." style="flex:1"><button class="btn bp" onclick="manSearch()">ค้นหา</button></div>
+        </div>
+      </div></div>
+      <div class="card"><div class="ch"><h3>🔍 ผลการค้นหา</h3></div><div class="cb" id="scanRes"><p style="color:var(--txt2);text-align:center;padding:40px 0;font-size:13px">รอการสแกน...</p></div></div>
+    </div>
+  </div>
+
+  <!-- IMPORT -->
+  <div class="pg" id="p-import">
+    <div class="ph"><div class="phl"><h2>นำเข้าข้อมูล</h2><p>นำเข้าจากไฟล์ Excel หรือ CSV</p></div><button class="btn bs" onclick="toast('ดาวน์โหลด','template.xlsx พร้อมแล้ว','ok')">ดาวน์โหลด Template</button></div>
+    <div class="g2">
+      <div class="card"><div class="ch"><h3>📂 อัปโหลดไฟล์</h3></div><div class="cb">
+        <div class="iz" id="dz" ondragover="dov(event)" ondragleave="dlv(event)" ondrop="drp(event)" onclick="document.getElementById('fInp').click()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="var(--txt3)" stroke-width="1.5" style="width:48px;height:48px;margin:0 auto 14px;display:block"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+          <p style="font-weight:600;margin-bottom:6px">ลาก & วางไฟล์ที่นี่</p>
+          <p style="font-size:12px;color:var(--txt2)">.xlsx, .xls, .csv (สูงสุด 10MB)</p>
+          <input type="file" id="fInp" accept=".xlsx,.xls,.csv" style="display:none" onchange="hFile(this)">
+        </div>
+        <div id="fPrev" style="display:none;margin-top:14px">
+          <div style="background:var(--bg);border-radius:10px;padding:13px;display:flex;align-items:center;gap:11px">
+            <svg viewBox="0 0 24 24" fill="none" stroke="var(--ok)" stroke-width="2" style="width:22px;height:22px;flex-shrink:0"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+            <div style="flex:1"><div style="font-weight:600;font-size:13px" id="fName">ไฟล์</div><div style="font-size:11px;color:var(--txt2)" id="fSz">0 KB</div></div>
+            <span class="bg dn">พร้อมนำเข้า</span>
+          </div>
+          <div style="display:flex;gap:8px;margin-top:10px"><button class="btn bp" style="flex:1" onclick="doImport()">นำเข้าข้อมูล</button><button class="btn bs" onclick="cancelImport()">ยกเลิก</button></div>
+        </div>
+      </div></div>
+      <div class="card"><div class="ch"><h3>📋 คำแนะนำ</h3></div><div class="cb">
+        <div style="display:flex;flex-direction:column;gap:12px">
+          <div style="padding:13px;background:rgba(59,130,246,.06);border-radius:10px;border-left:3px solid var(--p4)"><strong style="font-size:13px;display:block;margin-bottom:4px">คอลัมน์จำเป็น</strong><p style="font-size:12px;color:var(--txt2)">รหัส, ชื่อ, ประเภท, ที่ตั้ง, มูลค่า, วันซื้อ, อายุการใช้งาน</p></div>
+          <div style="padding:13px;background:rgba(16,185,129,.06);border-radius:10px;border-left:3px solid var(--ok)"><strong style="font-size:13px;display:block;margin-bottom:4px">รูปแบบวันที่</strong><p style="font-size:12px;color:var(--txt2)">DD/MM/YYYY หรือ YYYY-MM-DD</p></div>
+          <div style="padding:13px;background:rgba(245,158,11,.06);border-radius:10px;border-left:3px solid var(--warn)"><strong style="font-size:13px;display:block;margin-bottom:4px">หมายเหตุ</strong><p style="font-size:12px;color:var(--txt2)">ระบบตรวจสอบรหัสซ้ำก่อนนำเข้า</p></div>
+        </div>
+      </div></div>
+    </div>
+  </div>
+
+  <!-- REPORTS -->
+  <div class="pg" id="p-reports">
+    <div class="ph"><div class="phl"><h2>รายงาน</h2><p>สรุปข้อมูลและการวิเคราะห์</p></div><div class="phr"><button class="btn bs" onclick="toast('PDF','ไฟล์ PDF พร้อมแล้ว','ok')">ส่งออก PDF</button><button class="btn bs" onclick="toast('Excel','ไฟล์ Excel พร้อมแล้ว','ok')">ส่งออก Excel</button></div></div>
+    <div class="rsm">
+      <div class="rsmi"><div class="rn" style="color:var(--p2)">212</div><div style="font-size:12px;color:var(--txt2)">ครุภัณฑ์ทั้งหมด</div></div>
+      <div class="rsmi"><div class="rn" style="color:var(--ok)">189</div><div style="font-size:12px;color:var(--txt2)">ใช้งานได้</div></div>
+      <div class="rsmi"><div class="rn" style="color:var(--warn)">8</div><div style="font-size:12px;color:var(--txt2)">รอซ่อม</div></div>
+      <div class="rsmi"><div class="rn" style="color:var(--ac2)">฿12.4M</div><div style="font-size:12px;color:var(--txt2)">มูลค่ารวม</div></div>
+    </div>
+    <div class="g2">
+      <div class="card"><div class="ch"><h3>📊 สัดส่วนตามประเภท</h3></div><div class="cb"><div class="chart-c"><canvas id="rPie"></canvas></div></div></div>
+      <div class="card"><div class="ch"><h3>📈 ยืม-คืนรายเดือน</h3></div><div class="cb"><div class="chart-c"><canvas id="rLine"></canvas></div></div></div>
+    </div>
+  </div>
+
+  <!-- USERS -->
+  <div class="pg" id="p-users">
+    <div class="ph"><div class="phl"><h2>จัดการผู้ใช้</h2><p>กำหนดสิทธิ์การเข้าใช้งาน</p></div><button class="btn bp" onclick="openUserMo()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>เพิ่มผู้ใช้</button></div>
+    <div class="card"><div class="tw"><table>
+      <thead><tr><th>รูป</th><th>ชื่อ-นามสกุล</th><th>อีเมล</th><th>แผนก</th><th>บทบาท</th><th>เข้าใช้ล่าสุด</th><th>สถานะ</th><th style="text-align:center">จัดการ</th></tr></thead>
+      <tbody id="userTbody"></tbody>
+    </table></div></div>
+  </div>
+
+  <!-- NOTIFICATIONS -->
+  <div class="pg" id="p-notifications">
+    <div class="ph"><div class="phl"><h2>ตั้งค่าการแจ้งเตือน</h2><p>Email และ Telegram Bot</p></div><button class="btn bp" onclick="toast('บันทึก','บันทึกการตั้งค่าแล้ว','ok')">บันทึก</button></div>
+    <div class="g2">
+      <div class="card"><div class="ch"><h3>📧 Email (SMTP)</h3></div><div class="cb">
+        <div style="display:flex;flex-direction:column;gap:11px">
+          <div class="fd"><label>SMTP Server</label><input type="text" value="smtp.gmail.com"></div>
+          <div class="fr"><div class="fd"><label>Port</label><input type="text" value="587"></div><div class="fd"><label>Security</label><select><option>TLS</option><option>SSL</option></select></div></div>
+          <div class="fd"><label>อีเมลผู้ส่ง</label><input type="email" value="asset@myorg.ac.th"></div>
+          <div class="fd"><label>App Password</label><input type="password" value="••••••••••"></div>
+          <div class="fd"><label>ผู้รับหลัก (คั่นด้วย ,)</label><input type="text" value="admin@myorg.ac.th, it@myorg.ac.th"></div>
+          <button class="btn bgn" onclick="toast('ทดสอบ Email','ตรวจสอบกล่องจดหมาย','ok')">ทดสอบส่ง Email</button>
+        </div>
+      </div></div>
+      <div class="card"><div class="ch"><h3>✈️ Telegram Bot</h3></div><div class="cb">
+        <div style="display:flex;flex-direction:column;gap:11px">
+          <div class="fd"><label>Bot Token</label><input type="text" placeholder="จาก @BotFather"></div>
+          <div class="fd"><label>Chat ID / Group ID</label><input type="text" placeholder="-100xxxxxxxxxx"></div>
+          <div style="background:rgba(59,130,246,.07);border-radius:10px;padding:13px;font-size:12px;color:var(--txt2)"><strong style="display:block;margin-bottom:5px;color:var(--txt)">วิธีตั้งค่า:</strong>1. ไปที่ @BotFather → /newbot<br>2. รับ Bot Token<br>3. เพิ่ม Bot เข้า Group → /start<br>4. รับ Chat ID จาก @userinfobot</div>
+          <div class="fd"><label>รูปแบบข้อความ</label><select><option>ข้อความธรรมดา</option><option>HTML</option><option>Markdown</option></select></div>
+          <button class="btn bgn" onclick="toast('ทดสอบ Telegram','ข้อความถูกส่งแล้ว','ok')">ทดสอบส่ง Telegram</button>
+        </div>
+      </div></div>
+    </div>
+    <div class="card" style="margin-top:20px"><div class="ch"><h3>⚙️ เงื่อนไขการแจ้งเตือน</h3></div><div class="cb"><div id="neList"></div></div></div>
+  </div>
+
+  <!-- SETTINGS -->
+  <div class="pg" id="p-settings">
+    <div class="ph"><div class="phl"><h2>ตั้งค่าระบบ</h2><p>ปรับแต่งตามความต้องการหน่วยงาน</p></div><button class="btn bp" onclick="saveSettings()">บันทึกการตั้งค่า</button></div>
+    <div class="stabs">
+      <div class="stab on" onclick="stab('st-brand',this)">🎨 Brand & โลโก้</div>
+      <div class="stab" onclick="stab('st-color',this)">🖌️ สีระบบ</div>
+      <div class="stab" onclick="stab('st-org',this)">🏢 หน่วยงาน</div>
+      <div class="stab" onclick="stab('st-sys',this)">⚙️ ทั่วไป</div>
+      <div class="stab" onclick="stab('st-hist',this)">📜 ประวัติ</div>
+    </div>
+
+    <div class="stpg on" id="st-brand">
+      <div class="g2">
+        <div class="card"><div class="ch"><h3>🖼️ โลโก้ระบบ</h3></div><div class="cb">
+          <div class="lup" id="lup">
+            <img id="lprev" src="" alt="Logo">
+            <svg viewBox="0 0 24 24" fill="none" stroke="var(--txt3)" stroke-width="1.5" style="width:44px;height:44px;margin:0 auto 10px;display:block" id="lico"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+            <p style="font-weight:600;color:var(--txt);margin-bottom:4px" id="ltxt">คลิกหรือลากไฟล์โลโก้</p>
+            <p style="font-size:12px;color:var(--txt2)">PNG, JPG, SVG (แนะนำ 200×200px)</p>
+            <input type="file" accept="image/*" onchange="hLogo(this)">
+          </div>
+          <div style="display:flex;gap:8px;margin-top:12px"><button class="btn bs" onclick="rmLogo()">ลบ</button><button class="btn bp" style="flex:1" onclick="applyLogo()">ใช้โลโก้นี้</button></div>
+        </div></div>
+        <div class="card"><div class="ch"><h3>✏️ ชื่อระบบ</h3></div><div class="cb">
+          <div style="display:flex;flex-direction:column;gap:13px">
+            <div class="fd"><label>ชื่อระบบ</label><input type="text" id="cfgSN" value="AssetHub Pro" oninput="prvBrand()"></div>
+            <div class="fd"><label>ชื่อหน่วยงาน</label><input type="text" id="cfgON" value="จัดการครุภัณฑ์" oninput="prvBrand()"></div>
+            <div class="fd"><label>ชื่อเต็มหน่วยงาน</label><input type="text" id="cfgOF" value="สำนักงานบริหารทรัพย์สิน"></div>
+            <div style="padding:13px;background:var(--bg);border-radius:10px;border:1.5px solid var(--bdr)">
+              <div style="font-size:10px;font-weight:700;color:var(--txt2);margin-bottom:8px;text-transform:uppercase">ตัวอย่าง Sidebar</div>
+              <div style="display:flex;align-items:center;gap:10px;padding:10px;background:var(--p2);border-radius:10px">
+                <div style="width:36px;height:36px;border-radius:10px;background:rgba(255,255,255,.18);display:flex;align-items:center;justify-content:center" id="prbx"><svg viewBox="0 0 24 24" fill="#fff" style="width:18px"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg></div>
+                <div><div style="color:#fff;font-size:15px;font-weight:800" id="prsn">AssetHub Pro</div><div style="color:rgba(255,255,255,.5);font-size:11px" id="pron">จัดการครุภัณฑ์</div></div>
+              </div>
+            </div>
+          </div>
+        </div></div>
+      </div>
+    </div>
+
+    <div class="stpg" id="st-color">
+      <div class="g2">
+        <div class="card"><div class="ch"><h3>🎨 ธีมสี Sidebar</h3></div><div class="cb">
+          <div class="cg" id="cswatches"></div>
+          <div style="margin-top:18px">
+            <div class="fd"><label>สีกำหนดเอง</label>
+              <div style="display:flex;gap:8px;align-items:center">
+                <input type="color" id="ccol" value="#1e40af" style="width:46px;height:38px;padding:2px;border-radius:8px;cursor:pointer">
+                <input type="text" id="chex" value="#1e40af" style="flex:1;font-family:monospace" oninput="applyCC(this.value)">
+                <button class="btn bp" onclick="applyCC(document.getElementById('chex').value)">ใช้</button>
+              </div>
+            </div>
+          </div>
+        </div></div>
+        <div class="card"><div class="ch"><h3>👁️ ตัวอย่าง</h3></div><div class="cb">
+          <div id="cprev" style="border-radius:14px;overflow:hidden;box-shadow:var(--shm)">
+            <div style="padding:14px 16px;display:flex;align-items:center;gap:10px" id="cph">
+              <div style="width:34px;height:34px;border-radius:10px;background:rgba(255,255,255,.2);display:flex;align-items:center;justify-content:center"><svg viewBox="0 0 24 24" fill="#fff" style="width:16px"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg></div>
+              <div style="color:#fff;font-weight:700;font-size:14px">AssetHub Pro</div>
+            </div>
+            <div style="padding:8px 10px 14px" id="cpb">
+              <div style="padding:9px 12px;border-radius:9px;background:rgba(255,255,255,.2);color:#fff;font-size:13px;font-weight:600;margin-bottom:3px">● Dashboard</div>
+              <div style="padding:9px 12px;border-radius:9px;color:rgba(255,255,255,.7);font-size:13px">● ทะเบียนครุภัณฑ์</div>
+              <div style="padding:9px 12px;border-radius:9px;color:rgba(255,255,255,.7);font-size:13px">● แจ้งซ่อม</div>
+            </div>
+          </div>
+          <div style="margin-top:14px"><button class="btn" id="cpbtn" style="width:100%;color:#fff">ตัวอย่างปุ่มหลัก</button></div>
+        </div></div>
+      </div>
+    </div>
+
+    <div class="stpg" id="st-org">
+      <div class="g2">
+        <div class="card"><div class="ch"><h3>🏢 ข้อมูลหน่วยงาน</h3></div><div class="cb">
+          <div style="display:flex;flex-direction:column;gap:13px">
+            <div class="fd"><label>ชื่อหน่วยงาน</label><input type="text" value="สำนักงานบริหารทรัพย์สิน"></div>
+            <div class="fd"><label>กระทรวง/สังกัด</label><input type="text" value="กระทรวงศึกษาธิการ"></div>
+            <div class="fd"><label>ที่อยู่</label><textarea>123 ถนนสุขุมวิท กรุงเทพมหานคร 10110</textarea></div>
+            <div class="fr"><div class="fd"><label>โทรศัพท์</label><input type="text" value="02-123-4567"></div><div class="fd"><label>อีเมล</label><input type="email" value="info@myorg.ac.th"></div></div>
+            <div class="fd"><label>เว็บไซต์</label><input type="url" value="https://www.myorg.ac.th"></div>
+          </div>
+        </div></div>
+        <div class="card"><div class="ch"><h3>🔖 รูปแบบรหัสครุภัณฑ์</h3></div><div class="cb">
+          <div style="display:flex;flex-direction:column;gap:13px">
+            <div class="fd"><label>Prefix</label><input type="text" value="AS-" id="pfx" oninput="updCode()"></div>
+            <div class="fr"><div class="fd"><label>จำนวนหลัก</label><input type="number" value="5" min="3" max="10" id="dgt" oninput="updCode()"></div><div class="fd"><label>เริ่มที่</label><input type="number" value="1" id="cst" oninput="updCode()"></div></div>
+            <div style="background:var(--bg);border-radius:10px;padding:13px"><div style="font-size:11px;font-weight:700;color:var(--txt2);margin-bottom:5px">ตัวอย่าง</div><div style="font-family:monospace;font-size:20px;font-weight:800;color:var(--p2)" id="cdprev">AS-00001</div></div>
+            <div class="fd"><label>ปีงบประมาณ</label><input type="text" value="2567"></div>
+            <div class="fd"><label>อายุการใช้งานเริ่มต้น (ปี)</label><input type="number" value="5" min="1" max="50"></div>
+          </div>
+        </div></div>
+      </div>
+    </div>
+
+    <div class="stpg" id="st-sys">
+      <div class="g2">
+        <div class="card"><div class="ch"><h3>⚙️ ทั่วไป</h3></div><div class="cb">
+          <div style="display:flex;flex-direction:column;gap:13px">
+            <div class="fd"><label>ภาษา</label><select><option>ภาษาไทย</option><option>English</option></select></div>
+            <div class="fd"><label>รูปแบบวันที่</label><select><option>DD/MM/YYYY</option><option>YYYY-MM-DD</option><option>D MMMM YYYY (ไทย)</option></select></div>
+            <div class="fd"><label>แถวต่อหน้า</label><select><option>20</option><option>50</option><option>100</option></select></div>
+            <div style="display:flex;align-items:center;justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--bdr)"><div><strong style="font-size:13px">Dark Mode เริ่มต้น</strong><p style="font-size:12px;color:var(--txt2)">เปิดเมื่อเข้าระบบ</p></div><div class="tgl" onclick="this.classList.toggle('on')"></div></div>
+            <div style="display:flex;align-items:center;justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--bdr)"><div><strong style="font-size:13px">Auto Logout</strong><p style="font-size:12px;color:var(--txt2)">ออกอัตโนมัติ 30 นาที</p></div><div class="tgl on" onclick="this.classList.toggle('on')"></div></div>
+            <div style="display:flex;align-items:center;justify-content:space-between;padding:12px 0"><div><strong style="font-size:13px">Audit Log</strong><p style="font-size:12px;color:var(--txt2)">บันทึกประวัติทุก action</p></div><div class="tgl on" onclick="this.classList.toggle('on')"></div></div>
+          </div>
+        </div></div>
+        <div class="card"><div class="ch"><h3>🔒 ความปลอดภัย</h3></div><div class="cb">
+          <div style="display:flex;flex-direction:column;gap:13px">
+            <div class="fd"><label>รหัสผ่านขั้นต่ำ (ตัวอักษร)</label><input type="number" value="8" min="6" max="32"></div>
+            <div style="display:flex;align-items:center;justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--bdr)"><div><strong style="font-size:13px">บังคับเปลี่ยนรหัส</strong><p style="font-size:12px;color:var(--txt2)">ทุก 90 วัน</p></div><div class="tgl" onclick="this.classList.toggle('on')"></div></div>
+            <div style="display:flex;align-items:center;justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--bdr)"><div><strong style="font-size:13px">Two-Factor (2FA)</strong><p style="font-size:12px;color:var(--txt2)">ยืนยัน 2 ขั้นตอน</p></div><div class="tgl" onclick="this.classList.toggle('on')"></div></div>
+            <div style="display:flex;align-items:center;justify-content:space-between;padding:12px 0"><div><strong style="font-size:13px">บันทึก IP Login</strong><p style="font-size:12px;color:var(--txt2)">ทุกครั้งที่เข้าสู่ระบบ</p></div><div class="tgl on" onclick="this.classList.toggle('on')"></div></div>
+          </div>
+        </div></div>
+      </div>
+    </div>
+
+    <div class="stpg" id="st-hist">
+      <div class="card"><div class="ch"><h3>📜 ประวัติการเปลี่ยนแปลงระบบ</h3><button class="btn bs bsm">ส่งออก Log</button></div><div class="cb"><div id="sysHist"></div></div></div>
+    </div>
+  </div>
+
+</div><!-- end mn -->
+</div><!-- end app -->
+
+<!-- MODALS -->
+<!-- Asset Modal -->
+<div class="mo" id="moAsset">
+<div class="mc" style="max-width:660px">
+  <div class="mh"><h2 id="moATitle">เพิ่มครุภัณฑ์</h2><button class="xbtn" onclick="closeMo('moAsset')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button></div>
+  <div class="img-up" style="margin-bottom:16px" id="assetImgUp">
+    <div class="preview-wrap" id="assetImgPrev"></div>
+    <svg viewBox="0 0 24 24" fill="none" stroke="var(--txt3)" stroke-width="1.5" style="width:36px;height:36px;margin:0 auto 10px;display:block"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+    <p style="font-weight:600;font-size:13px;margin-bottom:6px">คลิกหรือลากรูปภาพครุภัณฑ์</p>
+    <p style="font-size:12px;color:var(--txt2)">PNG, JPG (สูงสุด 5MB, รองรับหลายรูป)</p>
+    <input type="file" accept="image/*" multiple onchange="hAssetImg(this,'assetImgPrev')">
+    <button class="cam-btn" onclick="event.stopPropagation();toast('กล้อง','เปิดกล้องมือถือ (ต้องใช้บน Mobile)','ok')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px;height:14px"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>ถ่ายรูปจากกล้อง</button>
+  </div>
+  <div class="fr"><div class="fd"><label>รหัสครุภัณฑ์</label><input type="text" id="aCode" placeholder="AS-00000"></div><div class="fd"><label>ชื่อครุภัณฑ์</label><input type="text" id="aName" placeholder="ชื่อ"></div></div>
+  <div class="fr"><div class="fd"><label>ประเภท</label><select id="aType"><option>ครุภัณฑ์คอมพิวเตอร์</option><option>ครุภัณฑ์สำนักงาน</option><option>ครุภัณฑ์ไฟฟ้าและวิทยุ</option><option>ครุภัณฑ์โฆษณาและเผยแพร่</option><option>ครุภัณฑ์งานบ้านงานครัว</option></select></div><div class="fd"><label>ที่ตั้ง</label><select id="aLoc"><option>อาคาร A ชั้น 1</option><option>อาคาร A ชั้น 2</option><option>อาคาร B ชั้น 1</option><option>ห้องประชุมใหญ่</option></select></div></div>
+  <div class="fr"><div class="fd"><label>มูลค่า (บาท)</label><input type="number" id="aVal" placeholder="0"></div><div class="fd"><label>วันที่จัดซื้อ</label><input type="date" id="aDate"></div></div>
+  <div class="fr"><div class="fd"><label>อายุการใช้งาน (ปี)</label><input type="number" id="aLife" value="5" min="1" max="50"></div><div class="fd"><label>หมายเลขซีเรียล</label><input type="text" id="aSerial" placeholder="SN-XXXX"></div></div>
+  <div class="fd" style="margin-bottom:18px"><label>หมายเหตุ</label><textarea id="aNote" placeholder="รายละเอียดเพิ่มเติม..."></textarea></div>
+  <div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn bs" onclick="closeMo('moAsset')">ยกเลิก</button><button class="btn bp" onclick="saveAsset()">บันทึก</button></div>
+</div></div>
+
+<!-- Category Modal -->
+<div class="mo" id="moCat">
+<div class="mc" style="max-width:480px">
+  <div class="mh"><h2 id="moCatTitle">เพิ่มประเภทครุภัณฑ์</h2><button class="xbtn" onclick="closeMo('moCat')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button></div>
+  <div class="fr"><div class="fd"><label>รหัสประเภท</label><input type="text" id="cCode" placeholder="CAT-001"></div><div class="fd"><label>ไอคอน (Emoji)</label><input type="text" id="cIcon" placeholder="💻" style="font-size:20px;text-align:center"></div></div>
+  <div class="fd" style="margin-bottom:12px"><label>ชื่อประเภท</label><input type="text" id="cName" placeholder="ครุภัณฑ์คอมพิวเตอร์"></div>
+  <div class="fd" style="margin-bottom:20px"><label>คำอธิบาย</label><textarea id="cDesc" placeholder="อธิบายประเภทครุภัณฑ์..."></textarea></div>
+  <div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn bs" onclick="closeMo('moCat')">ยกเลิก</button><button class="btn bp" onclick="saveCat()">บันทึก</button></div>
+</div></div>
+
+<!-- Location Modal -->
+<div class="mo" id="moLoc">
+<div class="mc" style="max-width:500px">
+  <div class="mh"><h2 id="moLocTitle">เพิ่มที่ตั้งครุภัณฑ์</h2><button class="xbtn" onclick="closeMo('moLoc')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button></div>
+  <div class="fr"><div class="fd"><label>รหัสสถานที่</label><input type="text" id="lCode" placeholder="LOC-001"></div><div class="fd"><label>ชื่อสถานที่</label><input type="text" id="lName" placeholder="ห้อง 101"></div></div>
+  <div class="fr"><div class="fd"><label>อาคาร</label><input type="text" id="lBuild" placeholder="อาคาร A"></div><div class="fd"><label>ชั้น</label><input type="number" id="lFloor" placeholder="1"></div></div>
+  <div class="fr"><div class="fd"><label>ห้อง</label><input type="text" id="lRoom" placeholder="101"></div><div class="fd"><label>ผู้รับผิดชอบ</label><input type="text" id="lOwner" placeholder="ชื่อผู้รับผิดชอบ"></div></div>
+  <div class="fd" style="margin-bottom:20px"><label>หมายเหตุ</label><textarea id="lNote" placeholder=""></textarea></div>
+  <div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn bs" onclick="closeMo('moLoc')">ยกเลิก</button><button class="btn bp" onclick="saveLoc()">บันทึก</button></div>
+</div></div>
+
+<!-- Repair Modal -->
+<div class="mo" id="moRepair">
+<div class="mc" style="max-width:580px">
+  <div class="mh"><h2 id="moRepTitle">แจ้งซ่อมใหม่</h2><button class="xbtn" onclick="closeMo('moRepair')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button></div>
+  <div class="img-up" style="margin-bottom:14px">
+    <div class="preview-wrap" id="repImgPrev"></div>
+    <svg viewBox="0 0 24 24" fill="none" stroke="var(--txt3)" stroke-width="1.5" style="width:32px;height:32px;margin:0 auto 8px;display:block"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+    <p style="font-weight:600;font-size:12px;margin-bottom:4px">แนบรูปภาพอาการเสีย</p>
+    <p style="font-size:11px;color:var(--txt2)">จากไฟล์หรือกล้องมือถือ</p>
+    <input type="file" accept="image/*" multiple capture="environment" onchange="hAssetImg(this,'repImgPrev')">
+    <button class="cam-btn" onclick="event.stopPropagation();openCamera('repImgPrev')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:13px;height:13px"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>ถ่ายรูปอาการเสีย</button>
+  </div>
+  <div class="fr"><div class="fd"><label>ครุภัณฑ์</label><select id="repAsset"><option>เครื่องปรับอากาศ AS-00234</option><option>เครื่องพิมพ์ AS-00156</option><option>MacBook Pro AS-00001</option></select></div><div class="fd"><label>ความเร่งด่วน</label><select id="repPrio"><option>ปกติ</option><option>เร่งด่วน</option><option>เร่งด่วนมาก</option></select></div></div>
+  <div class="fd" style="margin-bottom:12px"><label>อาการเสีย/รายละเอียด</label><textarea id="repDesc" placeholder="อธิบายอาการเสียโดยละเอียด..."></textarea></div>
+  <div class="fr"><div class="fd"><label>ผู้แจ้ง</label><input type="text" id="repBy" placeholder="ชื่อผู้แจ้ง"></div><div class="fd"><label>วันที่แจ้ง</label><input type="date" id="repDate"></div></div>
+  <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:8px"><button class="btn bs" onclick="closeMo('moRepair')">ยกเลิก</button><button class="btn bp" onclick="saveRepair()">บันทึก</button></div>
+</div></div>
+
+<!-- Borrow Modal -->
+<div class="mo" id="moBorrow">
+<div class="mc" style="max-width:560px">
+  <div class="mh"><h2 id="moBorTitle">บันทึกการยืมครุภัณฑ์</h2><button class="xbtn" onclick="closeMo('moBorrow')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button></div>
+  <div class="img-up" style="margin-bottom:14px">
+    <div class="preview-wrap" id="borImgPrev"></div>
+    <svg viewBox="0 0 24 24" fill="none" stroke="var(--txt3)" stroke-width="1.5" style="width:32px;height:32px;margin:0 auto 8px;display:block"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+    <p style="font-weight:600;font-size:12px;margin-bottom:4px">แนบรูปภาพประกอบการยืม / สภาพครุภัณฑ์</p>
+    <p style="font-size:11px;color:var(--txt2)">จากไฟล์หรือกล้องมือถือ</p>
+    <input type="file" accept="image/*" multiple capture="environment" onchange="hAssetImg(this,'borImgPrev')">
+    <button class="cam-btn" onclick="event.stopPropagation();openCamera('borImgPrev')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:13px;height:13px"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>ถ่ายรูปสภาพก่อนยืม</button>
+  </div>
+  <div class="fr"><div class="fd"><label>ครุภัณฑ์</label><select id="borAsset"><option>กล้อง Canon EOS R50 AS-00312</option><option>โปรเจคเตอร์ Epson AS-00078</option><option>iPad Pro AS-00290</option></select></div><div class="fd"><label>ผู้ยืม</label><input type="text" id="borBy" placeholder="ชื่อผู้ยืม"></div></div>
+  <div class="fr"><div class="fd"><label>วันที่ยืม</label><input type="date" id="borFrom"></div><div class="fd"><label>กำหนดคืน</label><input type="date" id="borTo"></div></div>
+  <div class="fd" style="margin-bottom:8px"><label>วัตถุประสงค์</label><textarea id="borPurp" placeholder="ยืมเพื่อ..."></textarea></div>
+  <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:8px"><button class="btn bs" onclick="closeMo('moBorrow')">ยกเลิก</button><button class="btn bp" onclick="saveBorrow()">บันทึก</button></div>
+</div></div>
+
+<!-- User Modal -->
+<div class="mo" id="moUser">
+<div class="mc" style="max-width:520px">
+  <div class="mh"><h2 id="moUsrTitle">เพิ่มผู้ใช้งาน</h2><button class="xbtn" onclick="closeMo('moUser')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button></div>
+  <div class="av-up">
+    <div class="av av1" style="width:80px;height:80px;font-size:28px" id="moAvatar">A</div>
+    <div class="av-up-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg></div>
+    <input type="file" accept="image/*" capture="user" onchange="hUserImg(this)">
+  </div>
+  <div style="text-align:center;margin-bottom:18px">
+    <p style="font-size:12px;color:var(--txt2)">คลิกที่รูปเพื่อเปลี่ยน หรือถ่ายจากกล้องมือถือ</p>
+  </div>
+  <div class="fr"><div class="fd"><label>ชื่อ-นามสกุล</label><input type="text" id="uName" placeholder="ชื่อ นามสกุล"></div><div class="fd"><label>Username</label><input type="text" id="uUser" placeholder="username"></div></div>
+  <div class="fr"><div class="fd"><label>อีเมล</label><input type="email" id="uEmail" placeholder="email@org.th"></div><div class="fd"><label>โทรศัพท์</label><input type="text" id="uPhone" placeholder="08x-xxx-xxxx"></div></div>
+  <div class="fr"><div class="fd"><label>แผนก</label><input type="text" id="uDept" placeholder="แผนก/ฝ่าย"></div><div class="fd"><label>บทบาท</label><select id="uRole"><option>Admin</option><option>Manager</option><option>User</option><option>Viewer</option></select></div></div>
+  <div class="fd" style="margin-bottom:18px"><label>รหัสผ่านเริ่มต้น</label><input type="password" id="uPass" placeholder="•••••••••"></div>
+  <div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn bs" onclick="closeMo('moUser')">ยกเลิก</button><button class="btn bp" onclick="saveUser()">บันทึก</button></div>
+</div></div>
+
+<!-- Confirm Delete Modal -->
+<div class="mo" id="moConfirm">
+<div class="mc" style="max-width:400px;text-align:center">
+  <div style="width:60px;height:60px;border-radius:50%;background:#fef2f2;display:flex;align-items:center;justify-content:center;margin:0 auto 16px"><svg viewBox="0 0 24 24" fill="none" stroke="#ef4444" stroke-width="2" style="width:28px;height:28px"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></div>
+  <h2 style="font-size:18px;font-weight:800;margin-bottom:8px">ยืนยันการลบ</h2>
+  <p style="color:var(--txt2);margin-bottom:24px" id="confirmMsg">ต้องการลบรายการนี้ใช่หรือไม่?</p>
+  <div style="display:flex;gap:8px;justify-content:center"><button class="btn bs" onclick="closeMo('moConfirm')">ยกเลิก</button><button class="btn bd" id="confirmBtn">ลบ</button></div>
+</div></div>
+
+<!-- TOAST -->
+<div class="toast" id="tst">
+  <div class="ttic" id="ttic"></div>
+  <div class="tttx"><strong id="ttit">สำเร็จ</strong><span id="tmsg"></span></div>
+</div>
+
+<script>
+// ========== DATA ==========
+const NOW_YEAR = 2567;
+let assets = [
+  {id:1,code:'AS-00001',name:'MacBook Pro 14" M3',type:'ครุภัณฑ์คอมพิวเตอร์',loc:'อาคาร A ชั้น 2',status:'active',value:89900,date:'2567-01-15',life:5,serial:'SN-MPB14-001',img:null,note:''},
+  {id:2,code:'AS-00078',name:'โปรเจคเตอร์ Epson EB-X41',type:'ครุภัณฑ์โฆษณาและเผยแพร่',loc:'ห้องประชุมใหญ่',status:'borrow',value:35000,date:'2566-03-03',life:7,serial:'SN-EPS-078',img:null,note:''},
+  {id:3,code:'AS-00089',name:'จอ Monitor 27" LG',type:'ครุภัณฑ์คอมพิวเตอร์',loc:'อาคาร A ชั้น 1',status:'repair',value:18500,date:'2566-04-20',life:5,serial:'SN-LG27-089',img:null,note:''},
+  {id:4,code:'AS-00156',name:'เครื่องพิมพ์ HP LaserJet',type:'ครุภัณฑ์สำนักงาน',loc:'อาคาร A ชั้น 1',status:'repair',value:15900,date:'2565-02-08',life:5,serial:'SN-HPL-156',img:null,note:''},
+  {id:5,code:'AS-00200',name:'เก้าอี้ Executive',type:'ครุภัณฑ์สำนักงาน',loc:'ห้องผู้อำนวยการ',status:'active',value:12000,date:'2564-04-01',life:10,serial:'N/A',img:null,note:''},
+  {id:6,code:'AS-00234',name:'เครื่องปรับอากาศ 12000 BTU',type:'ครุภัณฑ์ไฟฟ้าและวิทยุ',loc:'ห้องประชุมใหญ่',status:'repair',value:42000,date:'2563-02-05',life:10,serial:'SN-AC-234',img:null,note:''},
+  {id:7,code:'AS-00290',name:'iPad Pro 12.9" 2024',type:'ครุภัณฑ์คอมพิวเตอร์',loc:'อาคาร B ชั้น 2',status:'active',value:46900,date:'2567-02-02',life:5,serial:'SN-IPP-290',img:null,note:''},
+  {id:8,code:'AS-00312',name:'กล้อง Canon EOS R50',type:'ครุภัณฑ์โฆษณาและเผยแพร่',loc:'อาคาร A ชั้น 2',status:'borrow',value:28000,date:'2567-05-10',life:7,serial:'SN-CAR-312',img:null,note:''},
+  {id:9,code:'AS-00350',name:'เตาอบไมโครเวฟ Toshiba',type:'ครุภัณฑ์งานบ้านงานครัว',loc:'ห้องพักพนักงาน',status:'active',value:4500,date:'2565-06-01',life:7,serial:'SN-TWO-350',img:null,note:''},
+];
+let catData = [
+  {id:1,code:'CAT-001',icon:'💻',name:'ครุภัณฑ์คอมพิวเตอร์',desc:'คอมพิวเตอร์ โน้ตบุ๊ก เครื่องพิมพ์ สแกนเนอร์ อุปกรณ์เครือข่าย',count:68},
+  {id:2,code:'CAT-002',icon:'🪑',name:'ครุภัณฑ์สำนักงาน',desc:'โต๊ะ เก้าอี้ ตู้เก็บเอกสาร อุปกรณ์สำนักงานทั่วไป',count:42},
+  {id:3,code:'CAT-003',icon:'⚡',name:'ครุภัณฑ์ไฟฟ้าและวิทยุ',desc:'เครื่องปรับอากาศ พัดลม เครื่องรับวิทยุ อุปกรณ์ไฟฟ้า',count:28},
+  {id:4,code:'CAT-004',icon:'📡',name:'ครุภัณฑ์โฆษณาและเผยแพร่',desc:'กล้องถ่ายรูป กล้องวิดีโอ โปรเจคเตอร์ เครื่องเสียง',count:35},
+  {id:5,code:'CAT-005',icon:'🍳',name:'ครุภัณฑ์งานบ้านงานครัว',desc:'เครื่องครัว อุปกรณ์ทำความสะอาด เครื่องใช้ในบ้าน',count:12},
+];
+let locData = [
+  {id:1,code:'LOC-001',name:'สำนักงานชั้น 1',building:'อาคาร A',floor:1,room:'101-110',owner:'นาง วิไล สุขสันต์',count:48},
+  {id:2,code:'LOC-002',name:'ห้องปฏิบัติการ IT',building:'อาคาร A',floor:2,room:'201',owner:'นาย สมชาย ใจดี',count:36},
+  {id:3,code:'LOC-003',name:'ห้องประชุมใหญ่',building:'อาคาร B',floor:1,room:'B101',owner:'ผู้ดูแลระบบ',count:22},
+  {id:4,code:'LOC-004',name:'ห้องเก็บครุภัณฑ์',building:'อาคาร B',floor:1,room:'B102',owner:'ผู้ดูแลระบบ',count:15},
+  {id:5,code:'LOC-005',name:'ห้องพักพนักงาน',building:'อาคาร A',floor:1,room:'115',owner:'ธุรการ',count:8},
+];
+let repairData = [
+  {id:1,code:'REP-001',asset:'เครื่องปรับอากาศ 12000 BTU',assetCode:'AS-00234',desc:'ไม่เย็น น้ำหยด',by:'นาง วิไล สุขสันต์',date:'2567-05-19',status:'pending',priority:'urgent',imgs:[]},
+  {id:2,code:'REP-002',asset:'เครื่องพิมพ์ HP LaserJet',assetCode:'AS-00156',desc:'กระดาษติด พิมพ์ไม่ออก',by:'น.ส. สุภาวดี มีสุข',date:'2567-05-18',status:'repair',priority:'normal',imgs:[]},
+  {id:3,code:'REP-003',asset:'จอ Monitor 27" LG',assetCode:'AS-00089',desc:'หน้าจอมีเส้นดำ',by:'นาย ประเสริฐ ดีงาม',date:'2567-05-17',status:'done',priority:'normal',imgs:[]},
+];
+let borrowData = [
+  {id:1,code:'BOR-001',asset:'กล้อง Canon EOS R50',assetCode:'AS-00312',by:'น.ส. สุภาวดี มีสุข',from:'2567-05-18',to:'2567-05-25',status:'borrow',purpose:'ถ่ายภาพงานกิจกรรม',imgs:[]},
+  {id:2,code:'BOR-002',asset:'โปรเจคเตอร์ Epson EB-X41',assetCode:'AS-00078',by:'นาย ประเสริฐ ดีงาม',from:'2567-05-15',to:'2567-05-20',status:'borrow',purpose:'ประชุมคณะกรรมการ',imgs:[]},
+  {id:3,code:'BOR-003',asset:'โปรเจคเตอร์ Epson EB-X41',assetCode:'AS-00078',by:'นาย สมชาย ใจดี',from:'2567-05-10',to:'2567-05-17',status:'returned',purpose:'อบรมบุคลากร',imgs:[]},
+];
+let userData = [
+  {id:1,name:'ผู้ดูแลระบบ',username:'admin',email:'admin@asset.local',phone:'02-111-1111',dept:'IT',role:'Admin',status:'active',lastLogin:'19 พ.ค. 67 09:00',img:null},
+  {id:2,name:'นาง วิไล สุขสันต์',username:'wilai',email:'wilai@asset.local',phone:'02-222-2222',dept:'ธุรการ',role:'Manager',status:'active',lastLogin:'18 พ.ค. 67',img:null},
+  {id:3,name:'นาย สมชาย ใจดี',username:'somchai',email:'somchai@asset.local',phone:'08x-xxx-1234',dept:'การเงิน',role:'User',status:'active',lastLogin:'19 พ.ค. 67',img:null},
+  {id:4,name:'น.ส. สุภาวดี มีสุข',username:'supawadee',email:'supawadee@asset.local',phone:'08x-xxx-5678',dept:'ประชาสัมพันธ์',role:'User',status:'active',lastLogin:'17 พ.ค. 67',img:null},
+];
+const sMap={active:{l:'ปกติ',c:'ok'},repair:{l:'ซ่อม',c:'rp'},borrow:{l:'ยืมออก',c:'bw'},retire:{l:'เลิกใช้',c:'rt'}};
+const notifData=[
+  {t:'err',title:'ครุภัณฑ์เกินกำหนดคืน',sub:'โปรเจคเตอร์ Epson • นาย ประเสริฐ',time:'10 นาทีที่แล้ว'},
+  {t:'warn',title:'ครบกำหนดตรวจสอบ',sub:'อาคาร A ชั้น 1 • งวด พ.ค. 2567',time:'1 ชม.ที่แล้ว'},
+  {t:'warn',title:'ครุภัณฑ์ใกล้หมดอายุ',sub:'เครื่องพิมพ์ HP LaserJet AS-00156',time:'2 ชม.ที่แล้ว'},
+  {t:'info',title:'งานซ่อมรอรับมอบ',sub:'REP-001 เครื่องปรับอากาศ',time:'เมื่อวาน'},
+  {t:'ok',title:'นำเข้าข้อมูลสำเร็จ',sub:'นำเข้า 45 รายการ ไม่มีข้อผิดพลาด',time:'2 วันที่แล้ว'},
+];
+const neData=[
+  {title:'ครุภัณฑ์ใกล้ครบกำหนดคืน',desc:'แจ้งล่วงหน้า 3 วัน',em:true,tg:true},
+  {title:'ครุภัณฑ์เกินกำหนดคืน',desc:'แจ้งทันทีเมื่อเกินกำหนด',em:true,tg:true},
+  {title:'มีรายการแจ้งซ่อมใหม่',desc:'แจ้งผู้รับผิดชอบทันที',em:true,tg:false},
+  {title:'งานซ่อมเสร็จสิ้น',desc:'แจ้งผู้แจ้งซ่อมเมื่องานเสร็จ',em:true,tg:true},
+  {title:'ครบกำหนดตรวจสอบงวด',desc:'แจ้ง 7 วันก่อนครบ',em:false,tg:true},
+  {title:'ครุภัณฑ์ใกล้หมดอายุ',desc:'แจ้งเมื่อเหลือ 6 เดือน',em:true,tg:false},
+];
+const checkItems=['ตรวจสอบสภาพภายนอก','ตรวจสอบการทำงานของระบบ','ตรวจสอบอุปกรณ์ประกอบ','ตรวจสอบสายไฟและการต่อพ่วง','ทำความสะอาด','ตรวจสอบป้ายทะเบียน','บันทึกหมายเลขซีเรียล','อัปเดตข้อมูลในระบบ'];
+const colorThemes=[
+  {n:'Navy Blue',c1:'#1e3a8a',c2:'#1e40af',c3:'#2563eb'},
+  {n:'Emerald',c1:'#064e3b',c2:'#065f46',c3:'#047857'},
+  {n:'Purple',c1:'#4c1d95',c2:'#5b21b6',c3:'#6d28d9'},
+  {n:'Slate',c1:'#0f172a',c2:'#1e293b',c3:'#334155'},
+  {n:'Rose',c1:'#881337',c2:'#9f1239',c3:'#be123c'},
+  {n:'Amber',c1:'#78350f',c2:'#92400e',c3:'#b45309'},
+  {n:'Teal',c1:'#134e4a',c2:'#115e59',c3:'#0f766e'},
+  {n:'Indigo',c1:'#312e81',c2:'#3730a3',c3:'#4338ca'},
+  {n:'Cyan',c1:'#164e63',c2:'#155e75',c3:'#0e7490'},
+  {n:'Fuchsia',c1:'#701a75',c2:'#86198f',c3:'#a21caf'},
+  {n:'Orange',c1:'#7c2d12',c2:'#9a3412',c3:'#c2410c'},
+  {n:'Sky',c1:'#0c4a6e',c2:'#075985',c3:'#0369a1'},
+];
+const sysHistData=[
+  {time:'19 พ.ค. 67 14:32',user:'admin',action:'เปลี่ยนธีมสีระบบ',t:'info'},
+  {time:'18 พ.ค. 67 10:15',user:'admin',action:'เพิ่มผู้ใช้: supawadee',t:'ok'},
+  {time:'17 พ.ค. 67 09:00',user:'admin',action:'แก้ไขชื่อระบบ',t:'info'},
+  {time:'15 พ.ค. 67 16:45',user:'admin',action:'นำเข้าข้อมูล 45 รายการ',t:'ok'},
+];
+const fpRooms=[
+  {id:'r1',label:'ห้อง 101\nสำนักงาน',count:12,x:4,y:5,w:30,h:34,col:'#dbeafe'},
+  {id:'r2',label:'ห้อง 102\nธุรการ',count:8,x:36,y:5,w:24,h:34,col:'#dcfce7'},
+  {id:'r3',label:'ห้อง 103\nประชุม',count:18,x:62,y:5,w:34,h:34,col:'#fef3c7'},
+  {id:'r4',label:'ห้อง 104\nการเงิน',count:6,x:4,y:42,w:26,h:30,col:'#f3e8ff'},
+  {id:'r5',label:'ห้อง 105\nIT Room',count:24,x:32,y:42,w:32,h:30,col:'#fce7f3'},
+  {id:'r6',label:'ทางเดิน',count:0,x:66,y:42,w:30,h:30,col:'#f1f5f9'},
+];
+let curTheme={c1:'#1e3a8a',c2:'#1e40af',c3:'#2563eb'};
+let curLogo=null;
+let toastT;
+let editId=null;
+let deleteTarget={type:'',id:null};
+
+// ========== LOGIN / LOGOUT ==========
+function doLogin(e){
+  e.preventDefault();
+  const lb=document.getElementById('lb');
+  lb.style.background=`linear-gradient(90deg,${curTheme.c2},${curTheme.c3})`;
+  lb.classList.add('go');
+  setTimeout(()=>{
+    document.getElementById('lp').classList.add('h');
+    document.getElementById('app').classList.add('v');
+    lb.classList.remove('go');
+    initAll();
+  },900);
+}
+function doLogout(){document.getElementById('app').classList.remove('v');document.getElementById('lp').classList.remove('h');}
+
+// ========== NAV ==========
+const pageInfo={
+  dashboard:{t:'Dashboard',s:'ภาพรวมระบบ'},assets:{t:'ทะเบียนครุภัณฑ์',s:'รายการครุภัณฑ์ทั้งหมด'},
+  categories:{t:'ประเภทครุภัณฑ์',s:'จัดการหมวดหมู่'},locations:{t:'ที่ตั้งครุภัณฑ์',s:'จัดการสถานที่'},
+  floorplan:{t:'แผนผังอาคาร',s:'ตำแหน่งครุภัณฑ์บน Floor Plan'},repairs:{t:'รายการแจ้งซ่อม',s:'ติดตามการซ่อมบำรุง'},
+  borrow:{t:'ยืม-คืนครุภัณฑ์',s:'บันทึกการยืมและคืน'},inspect:{t:'ตรวจสอบครุภัณฑ์',s:'บันทึกผลการตรวจสอบ'},
+  qr:{t:'QR Code',s:'สร้างและพิมพ์ QR Code'},scanner:{t:'สแกน Barcode / QR Code',s:'ค้นหาด้วยการสแกน'},
+  import:{t:'นำเข้าข้อมูล',s:'จาก Excel หรือ CSV'},reports:{t:'รายงาน',s:'สรุปข้อมูลและการวิเคราะห์'},
+  users:{t:'จัดการผู้ใช้',s:'กำหนดสิทธิ์การเข้าใช้งาน'},notifications:{t:'ตั้งค่าการแจ้งเตือน',s:'Email และ Telegram Bot'},
+  settings:{t:'ตั้งค่าระบบ',s:'ปรับแต่งตามความต้องการหน่วยงาน'},
+};
+function nav(id,el){
+  document.querySelectorAll('.pg').forEach(p=>p.classList.remove('on'));
+  document.querySelectorAll('.ni').forEach(n=>n.classList.remove('on'));
+  document.getElementById('p-'+id)?.classList.add('on');
+  if(el) el.classList.add('on');
+  else {const ne=document.getElementById('n-'+id);if(ne) ne.classList.add('on');}
+  const info=pageInfo[id]||{t:id,s:''};
+  document.getElementById('ptitle').textContent=info.t;
+  document.getElementById('psub').textContent=info.s;
+  if(id==='reports') setTimeout(initRCharts,100);
+  if(id==='settings') initCSwatches();
+  if(id==='notifications') initNE();
+  if(id==='floorplan') initFP();
+  if(id==='inspect') initChecklist();
+}
+
+// ========== INIT ALL ==========
+function initAll(){
+  ctr('s1',212);ctr('s2',189);ctr('s3',8);ctr('s4',11);ctr('s5',14);ctr('s6',7);
+  setTimeout(()=>{initDCharts();},200);
+  initActFeed();initLocStats();initAssetTable();initCatTable();initLocTable();initRepTable();initBorTable();initUserTable();initNPanel();initQR();initSysHist();
+}
+function ctr(id,target){
+  const el=document.getElementById(id);if(!el)return;
+  let c=0;const step=target/40;
+  const t=setInterval(()=>{c=Math.min(c+step,target);el.textContent=Math.floor(c);if(c>=target)clearInterval(t);},20);
+}
+
+// ========== DASHBOARD CHARTS ==========
+let tC,mC;
+function initDCharts(){
+  if(tC)tC.destroy();if(mC)mC.destroy();
+  const tc=document.getElementById('tChart');const mc=document.getElementById('mChart');
+  if(!tc||!mc)return;
+  tC=new Chart(tc,{type:'doughnut',data:{labels:['คอมพิวเตอร์','โสตทัศนูปกรณ์','สำนักงาน','ไฟฟ้า','อื่นๆ'],datasets:[{data:[68,35,42,28,39],backgroundColor:['#3b82f6','#06b6d4','#8b5cf6','#10b981','#f59e0b'],borderWidth:3,borderColor:'var(--card)'}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{font:{size:11},padding:10}}}}});
+  mC=new Chart(mc,{type:'bar',data:{labels:['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.'],datasets:[{label:'เพิ่มใหม่',data:[12,8,15,6,11],backgroundColor:'#3b82f6',borderRadius:6},{label:'แจ้งซ่อม',data:[3,5,2,4,3],backgroundColor:'#f59e0b',borderRadius:6},{label:'ยืม',data:[8,12,10,15,9],backgroundColor:'#8b5cf6',borderRadius:6}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{font:{size:11},padding:8}}},scales:{x:{grid:{display:false}},y:{grid:{color:'rgba(0,0,0,.04)'}}}}});
+}
+function initActFeed(){
+  const el=document.getElementById('actFeed');if(!el)return;
+  const acts=[{c:'gr',i:'<polyline points="20 6 9 17 4 12"/>',t:'คืนครุภัณฑ์ - โปรเจคเตอร์ Epson',s:'นาย สมชาย ใจดี • 10 นาทีที่แล้ว'},{c:'am',i:'<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>',t:'แจ้งซ่อม - เครื่องปรับอากาศ',s:'นาง วิไล สุขสันต์ • 1 ชม.ที่แล้ว'},{c:'bl',i:'<path d="M12 5v14M5 12h14"/>',t:'เพิ่มครุภัณฑ์ - MacBook Pro 14" M3',s:'ผู้ดูแลระบบ • 3 ชม.ที่แล้ว'},{c:'pu',i:'<path d="M8 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-3M15 3h6v6M10 14L21 3"/>',t:'ยืม - กล้อง Canon EOS R50',s:'น.ส. สุภาวดี มีสุข • เมื่อวาน'},{c:'re',i:'<circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>',t:'ครุภัณฑ์ครบอายุ - เครื่องพิมพ์ HP',s:'ระบบแจ้งเตือน • 2 วันที่แล้ว'}];
+  el.innerHTML=acts.map(a=>`<div class="tli"><div class="tld ${a.c}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">${a.i}</svg></div><div class="tlc"><div class="tlt">${a.t}</div><div class="tls">${a.s}</div></div></div>`).join('');
+}
+function initLocStats(){
+  const el=document.getElementById('locStats');if(!el)return;
+  const ls=[{n:'อาคาร A ชั้น 1',c:48,mx:60,col:'#3b82f6'},{n:'อาคาร A ชั้น 2',c:36,mx:60,col:'#8b5cf6'},{n:'อาคาร B ชั้น 1',c:62,mx:62,col:'#10b981'},{n:'อาคาร B ชั้น 2',c:29,mx:60,col:'#f59e0b'},{n:'ห้องเก็บของกลาง',c:15,mx:60,col:'#ef4444'},{n:'ห้องประชุมใหญ่',c:22,mx:60,col:'#06b6d4'}];
+  el.innerHTML=ls.map(l=>`<div style="margin-bottom:12px"><div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px"><span>${l.n}</span><span style="color:var(--txt2)">${l.c} ชิ้น</span></div><div class="prg"><div class="prg-b" style="width:${Math.round(l.c/l.mx*100)}%;background:${l.col}"></div></div></div>`).join('');
+}
+
+// ========== ASSET TABLE ==========
+function calcAge(dateStr){
+  if(!dateStr)return 0;
+  const y=parseInt(dateStr.split('-')[0]);
+  return NOW_YEAR-y;
+}
+function ageColor(age,life){
+  const pct=age/life;
+  if(pct>=1)return'#ef4444';if(pct>=.8)return'#f59e0b';return'#10b981';
+}
+function imgThumb(img){
+  if(img)return`<img src="${img}" style="width:100%;height:100%;object-fit:cover">`;
+  return`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="width:20px;height:20px"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>`;
+}
+function renderAssetTable(data){
+  const tbody=document.getElementById('aTbody');if(!tbody)return;
+  tbody.innerHTML=data.map(a=>{
+    const s=sMap[a.status]||{l:a.status,c:'ok'};
+    const age=calcAge(a.date);
+    const rem=Math.max(0,a.life-age);
+    const pct=Math.min(100,Math.round(age/a.life*100));
+    const ac=ageColor(age,a.life);
+    return`<tr>
+      <td><div class="asset-img">${imgThumb(a.img)}</div></td>
+      <td><div class="asset-info"><strong>${a.name}</strong><small>${a.code} • ${a.serial}</small></div></td>
+      <td><span class="bg if" style="font-size:10px">${a.type}</span></td>
+      <td style="font-size:12px">${a.loc}</td>
+      <td><span class="bg ${s.c}">${s.l}</span></td>
+      <td style="font-weight:700;color:var(--p2)">฿${a.value.toLocaleString()}</td>
+      <td style="text-align:center;font-weight:700">${a.life} ปี</td>
+      <td>
+        <div class="age-wrap">
+          <div class="age-bar"><div class="age-fill" style="width:${pct}%;background:${ac}"></div></div>
+          <span style="font-size:11px;font-weight:700;color:${ac};min-width:32px">${age}ปี</span>
+        </div>
+      </td>
+      <td style="text-align:center;font-size:12px;font-weight:700;color:${rem<=0?'var(--err)':rem<=1?'var(--warn)':'var(--ok)'}">${rem<=0?'หมดอายุ':rem+' ปี'}</td>
+      <td>
+        <div class="act-btns">
+          <button class="btn bs bsm bic" title="ดู" onclick="viewAsset(${a.id})"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></button>
+          <button class="btn bs bsm bic" title="แก้ไข" onclick="editAsset(${a.id})"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></button>
+          <button class="btn bs bsm bic" title="QR" onclick="nav('qr');updQRForAsset('${a.code}','${a.name}')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3M17 14h3M14 17v3"/></svg></button>
+          <button class="btn bd bsm bic" title="ลบ" onclick="confirmDel('asset',${a.id},'${a.name}')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></button>
+        </div>
+      </td>
+    </tr>`;
+  }).join('');
+}
+function initAssetTable(){renderAssetTable(assets);}
+function searchAssets(q){const d=q?assets.filter(a=>a.name.includes(q)||a.code.includes(q)||a.type.includes(q)||a.loc.includes(q)):assets;renderAssetTable(d);}
+function filterA(s,el){document.querySelectorAll('#afilters .fc').forEach(f=>f.classList.remove('on'));if(el)el.classList.add('on');renderAssetTable(s==='all'?assets:assets.filter(a=>a.status===s));}
+function filterAType(t){renderAssetTable(t?assets.filter(a=>a.type===t):assets);}
+function gSearch(q){searchAssets(q);}
+function viewAsset(id){const a=assets.find(x=>x.id===id);if(a)toast('รายละเอียด',`${a.code} - ${a.name}`,'ok');}
+function editAsset(id){const a=assets.find(x=>x.id===id);if(!a)return;editId=id;document.getElementById('moATitle').textContent='แก้ไขครุภัณฑ์';document.getElementById('aCode').value=a.code;document.getElementById('aName').value=a.name;document.getElementById('aLife').value=a.life;document.getElementById('aSerial').value=a.serial;document.getElementById('aNote').value=a.note||'';openMo('moAsset');}
+function openMo(id){editId=null;document.getElementById(id)?.classList.add('on');}
+function openAssetModal(){editId=null;document.getElementById('moATitle').textContent='เพิ่มครุภัณฑ์';document.getElementById('moAsset')?.classList.add('on');}
+function saveAsset(){
+  const name=document.getElementById('aName').value;
+  if(!name){toast('กรุณากรอกชื่อ','','err');return;}
+  if(editId){const a=assets.find(x=>x.id===editId);if(a){a.name=name;a.life=parseInt(document.getElementById('aLife').value)||5;a.serial=document.getElementById('aSerial').value;a.note=document.getElementById('aNote').value;}}
+  else{const newA={id:Date.now(),code:document.getElementById('aCode').value||'AS-NEW',name,type:document.getElementById('aType').value,loc:document.getElementById('aLoc').value,status:'active',value:parseFloat(document.getElementById('aVal').value)||0,date:document.getElementById('aDate').value||'2567-01-01',life:parseInt(document.getElementById('aLife').value)||5,serial:document.getElementById('aSerial').value||'N/A',img:null,note:document.getElementById('aNote').value};assets.unshift(newA);}
+  closeMo('moAsset');initAssetTable();toast('บันทึกสำเร็จ','ข้อมูลครุภัณฑ์ถูกบันทึกแล้ว','ok');
+}
+function exportExcel(){toast('ส่งออก Excel','กำลังสร้างไฟล์...','ok');}
+
+// ========== CATEGORY TABLE ==========
+function renderCatTable(){
+  const tbody=document.getElementById('catTbody');if(!tbody)return;
+  tbody.innerHTML=catData.map(c=>`<tr>
+    <td><strong style="font-family:monospace">${c.code}</strong></td>
+    <td style="font-size:22px;text-align:center">${c.icon}</td>
+    <td style="font-weight:700">${c.name}</td>
+    <td style="color:var(--txt2);font-size:12px">${c.desc}</td>
+    <td><span class="bg bw">${c.count} รายการ</span></td>
+    <td><div class="act-btns">
+      <button class="btn bs bsm bic" onclick="editCat(${c.id})"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></button>
+      <button class="btn bd bsm bic" onclick="confirmDel('cat',${c.id},'${c.name}')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></button>
+    </div></td>
+  </tr>`).join('');
+}
+function initCatTable(){renderCatTable();}
+function openCatMo(id){editId=id||null;document.getElementById('moCatTitle').textContent=id?'แก้ไขประเภท':'เพิ่มประเภทครุภัณฑ์';if(!id){document.getElementById('cCode').value='';document.getElementById('cIcon').value='';document.getElementById('cName').value='';document.getElementById('cDesc').value='';}document.getElementById('moCat')?.classList.add('on');}
+function editCat(id){const c=catData.find(x=>x.id===id);if(!c)return;editId=id;document.getElementById('moCatTitle').textContent='แก้ไขประเภท';document.getElementById('cCode').value=c.code;document.getElementById('cIcon').value=c.icon;document.getElementById('cName').value=c.name;document.getElementById('cDesc').value=c.desc;document.getElementById('moCat')?.classList.add('on');}
+function saveCat(){
+  const name=document.getElementById('cName').value;if(!name){toast('กรุณากรอกชื่อ','','err');return;}
+  if(editId){const c=catData.find(x=>x.id===editId);if(c){c.code=document.getElementById('cCode').value;c.icon=document.getElementById('cIcon').value||'📦';c.name=name;c.desc=document.getElementById('cDesc').value;}}
+  else{catData.push({id:Date.now(),code:document.getElementById('cCode').value||'CAT-NEW',icon:document.getElementById('cIcon').value||'📦',name,desc:document.getElementById('cDesc').value,count:0});}
+  closeMo('moCat');renderCatTable();toast('บันทึกสำเร็จ','ประเภทครุภัณฑ์ถูกบันทึกแล้ว','ok');
+}
+
+// ========== LOCATION TABLE ==========
+function renderLocTable(){
+  const tbody=document.getElementById('locTbody');if(!tbody)return;
+  tbody.innerHTML=locData.map(l=>`<tr>
+    <td><strong style="font-family:monospace">${l.code}</strong></td>
+    <td style="font-weight:700">${l.name}</td>
+    <td>${l.building}</td><td>${l.floor}</td><td>${l.room}</td>
+    <td style="font-size:12px">${l.owner}</td>
+    <td><span class="bg bw">${l.count} รายการ</span></td>
+    <td><div class="act-btns">
+      <button class="btn bs bsm bic" onclick="editLoc(${l.id})"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></button>
+      <button class="btn bd bsm bic" onclick="confirmDel('loc',${l.id},'${l.name}')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></button>
+    </div></td>
+  </tr>`).join('');
+}
+function initLocTable(){renderLocTable();}
+function openLocMo(id){editId=null;document.getElementById('moLocTitle').textContent='เพิ่มที่ตั้ง';['lCode','lName','lBuild','lFloor','lRoom','lOwner','lNote'].forEach(f=>{const el=document.getElementById(f);if(el)el.value='';});document.getElementById('moLoc')?.classList.add('on');}
+function editLoc(id){const l=locData.find(x=>x.id===id);if(!l)return;editId=id;document.getElementById('moLocTitle').textContent='แก้ไขที่ตั้ง';document.getElementById('lCode').value=l.code;document.getElementById('lName').value=l.name;document.getElementById('lBuild').value=l.building;document.getElementById('lFloor').value=l.floor;document.getElementById('lRoom').value=l.room;document.getElementById('lOwner').value=l.owner;document.getElementById('moLoc')?.classList.add('on');}
+function saveLoc(){
+  const name=document.getElementById('lName').value;if(!name){toast('กรุณากรอกชื่อ','','err');return;}
+  if(editId){const l=locData.find(x=>x.id===editId);if(l){l.name=name;l.building=document.getElementById('lBuild').value;l.floor=document.getElementById('lFloor').value;l.room=document.getElementById('lRoom').value;l.owner=document.getElementById('lOwner').value;}}
+  else{locData.push({id:Date.now(),code:document.getElementById('lCode').value||'LOC-NEW',name,building:document.getElementById('lBuild').value||'อาคาร A',floor:document.getElementById('lFloor').value||1,room:document.getElementById('lRoom').value||'',owner:document.getElementById('lOwner').value||'',count:0});}
+  closeMo('moLoc');renderLocTable();toast('บันทึกสำเร็จ','ที่ตั้งถูกบันทึกแล้ว','ok');
+}
+
+// ========== REPAIR TABLE ==========
+function renderRepTable(){
+  const tbody=document.getElementById('repTbody');if(!tbody)return;
+  const sm={pending:{l:'รอดำเนินการ',c:'pn'},repair:{l:'กำลังซ่อม',c:'rp'},done:{l:'ซ่อมเสร็จ',c:'dn'}};
+  const pm={urgent:{l:'เร่งด่วน',c:'rp'},normal:{l:'ปกติ',c:'ok'}};
+  tbody.innerHTML=repairData.map(r=>{
+    const s=sm[r.status]||sm.pending;const p=pm[r.priority]||pm.normal;
+    const imgHtml=r.imgs&&r.imgs[0]?`<div class="asset-img"><img src="${r.imgs[0]}" style="width:100%;height:100%;object-fit:cover"></div>`:`<div class="asset-img"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="width:18px;height:18px"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg></div>`;
+    return`<tr>
+      <td>${imgHtml}</td>
+      <td><strong style="font-family:monospace">${r.code}</strong></td>
+      <td><div style="font-weight:600;font-size:13px">${r.asset}</div><small style="color:var(--txt2)">${r.assetCode}</small></td>
+      <td style="max-width:140px;font-size:12px">${r.desc}</td>
+      <td style="font-size:12px">${r.by}</td>
+      <td style="font-size:12px">${r.date}</td>
+      <td><span class="bg ${s.c}">${s.l}</span></td>
+      <td><span class="bg ${p.c}">${p.l}</span></td>
+      <td><div class="act-btns">
+        <button class="btn bs bsm bic" onclick="editRep(${r.id})"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></button>
+        <button class="btn bd bsm bic" onclick="confirmDel('rep',${r.id},'${r.code}')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></button>
+      </div></td>
+    </tr>`;
+  }).join('');
+}
+function initRepTable(){renderRepTable();}
+function openRepairMo(){editId=null;document.getElementById('moRepTitle').textContent='แจ้งซ่อมใหม่';document.getElementById('repImgPrev').innerHTML='';document.getElementById('repDesc').value='';document.getElementById('repBy').value='';document.getElementById('moRepair')?.classList.add('on');}
+function editRep(id){const r=repairData.find(x=>x.id===id);if(!r)return;editId=id;document.getElementById('moRepTitle').textContent='แก้ไขการแจ้งซ่อม';document.getElementById('repDesc').value=r.desc;document.getElementById('repBy').value=r.by;document.getElementById('moRepair')?.classList.add('on');}
+function saveRepair(){
+  const desc=document.getElementById('repDesc').value;if(!desc){toast('กรุณากรออาการ','','err');return;}
+  if(editId){const r=repairData.find(x=>x.id===editId);if(r){r.desc=desc;r.by=document.getElementById('repBy').value;}}
+  else{const rNew={id:Date.now(),code:'REP-'+String(repairData.length+1).padStart(3,'0'),asset:document.getElementById('repAsset').value.split(' AS-')[0],assetCode:'AS-'+document.getElementById('repAsset').value.split('AS-')[1],desc,by:document.getElementById('repBy').value||'ผู้ดูแลระบบ',date:document.getElementById('repDate').value||'2567-05-19',status:'pending',priority:document.getElementById('repPrio').value==='เร่งด่วน'?'urgent':'normal',imgs:[]};repairData.unshift(rNew);}
+  closeMo('moRepair');renderRepTable();toast('บันทึกสำเร็จ','แจ้งซ่อมถูกบันทึกแล้ว','ok');
+}
+
+// ========== BORROW TABLE ==========
+function renderBorTable(){
+  const tbody=document.getElementById('borTbody');if(!tbody)return;
+  const sm={borrow:{l:'ยืมอยู่',c:'bw'},returned:{l:'คืนแล้ว',c:'dn'}};
+  tbody.innerHTML=borrowData.map(b=>{
+    const s=sm[b.status]||sm.borrow;
+    const overdue=b.status==='borrow'&&b.to<'2567-05-19';
+    const imgHtml=b.imgs&&b.imgs[0]?`<div class="asset-img"><img src="${b.imgs[0]}" style="width:100%;height:100%;object-fit:cover"></div>`:`<div class="asset-img"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="width:18px;height:18px"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg></div>`;
+    return`<tr>
+      <td>${imgHtml}</td>
+      <td><strong style="font-family:monospace">${b.code}</strong></td>
+      <td><div style="font-weight:600;font-size:13px">${b.asset}</div><small style="color:var(--txt2)">${b.assetCode}</small></td>
+      <td style="font-size:12px">${b.by}</td>
+      <td style="font-size:12px">${b.from}</td>
+      <td style="font-size:12px;font-weight:700;color:${overdue?'var(--err)':b.status==='borrow'?'var(--warn)':'var(--txt2)'}">${b.to}${overdue?' ⚠️':''}</td>
+      <td><span class="bg ${s.c}">${s.l}</span></td>
+      <td><div class="act-btns">
+        ${b.status==='borrow'?`<button class="btn bgn bsm" onclick="returnBorrow(${b.id})">คืน</button>`:''}
+        <button class="btn bs bsm bic" onclick="editBor(${b.id})"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></button>
+        <button class="btn bd bsm bic" onclick="confirmDel('bor',${b.id},'${b.code}')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></button>
+      </div></td>
+    </tr>`;
+  }).join('');
+}
+function initBorTable(){renderBorTable();}
+function openBorrowMo(){editId=null;document.getElementById('moBorTitle').textContent='บันทึกการยืม';document.getElementById('borImgPrev').innerHTML='';document.getElementById('borBy').value='';document.getElementById('borPurp').value='';document.getElementById('moBorrow')?.classList.add('on');}
+function editBor(id){const b=borrowData.find(x=>x.id===id);if(!b)return;editId=id;document.getElementById('moBorTitle').textContent='แก้ไขการยืม';document.getElementById('borBy').value=b.by;document.getElementById('borFrom').value=b.from;document.getElementById('borTo').value=b.to;document.getElementById('borPurp').value=b.purpose;document.getElementById('moBorrow')?.classList.add('on');}
+function saveBorrow(){
+  const by=document.getElementById('borBy').value;if(!by){toast('กรุณากรอกชื่อผู้ยืม','','err');return;}
+  if(editId){const b=borrowData.find(x=>x.id===editId);if(b){b.by=by;b.from=document.getElementById('borFrom').value;b.to=document.getElementById('borTo').value;b.purpose=document.getElementById('borPurp').value;}}
+  else{const bNew={id:Date.now(),code:'BOR-'+String(borrowData.length+1).padStart(3,'0'),asset:document.getElementById('borAsset').value.split(' AS-')[0],assetCode:'AS-'+document.getElementById('borAsset').value.split('AS-')[1],by,from:document.getElementById('borFrom').value||'2567-05-19',to:document.getElementById('borTo').value||'2567-05-26',status:'borrow',purpose:document.getElementById('borPurp').value||'',imgs:[]};borrowData.unshift(bNew);}
+  closeMo('moBorrow');renderBorTable();toast('บันทึกสำเร็จ','การยืมถูกบันทึกแล้ว','ok');
+}
+function returnBorrow(id){const b=borrowData.find(x=>x.id===id);if(b){b.status='returned';}renderBorTable();toast('บันทึกการคืน','คืนครุภัณฑ์เรียบร้อย','ok');}
+
+// ========== USER TABLE ==========
+const avClasses=['av1','av2','av3','av4'];
+function renderUserTable(){
+  const tbody=document.getElementById('userTbody');if(!tbody)return;
+  const rm={Admin:'pn',Manager:'bw',User:'ok',Viewer:'if'};
+  tbody.innerHTML=userData.map((u,i)=>{
+    const avHtml=u.img?`<div class="av" style="width:36px;height:36px;font-size:12px"><img src="${u.img}" style="width:36px;height:36px;border-radius:50%;object-fit:cover"></div>`:`<div class="av ${avClasses[i%4]}" style="width:36px;height:36px;font-size:13px">${u.name[0]}</div>`;
+    return`<tr>
+      <td>${avHtml}</td>
+      <td><div style="font-weight:700">${u.name}</div><div style="font-size:11px;color:var(--txt2)">${u.username}</div></td>
+      <td style="font-size:12px">${u.email}</td>
+      <td style="font-size:12px">${u.dept}</td>
+      <td><span class="bg ${rm[u.role]||'ok'}">${u.role}</span></td>
+      <td style="font-size:12px">${u.lastLogin}</td>
+      <td><span class="bg ${u.status==='active'?'ok':'rt'}">${u.status==='active'?'ใช้งาน':'ระงับ'}</span></td>
+      <td><div class="act-btns">
+        <button class="btn bs bsm bic" onclick="editUser(${u.id})"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></button>
+        <button class="btn bd bsm bic" onclick="confirmDel('user',${u.id},'${u.name}')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></button>
+      </div></td>
+    </tr>`;
+  }).join('');
+}
+function initUserTable(){renderUserTable();}
+function openUserMo(){editId=null;document.getElementById('moUsrTitle').textContent='เพิ่มผู้ใช้งาน';document.getElementById('moAvatar').innerHTML='A';['uName','uUser','uEmail','uPhone','uDept','uPass'].forEach(f=>{const el=document.getElementById(f);if(el)el.value='';});document.getElementById('moUser')?.classList.add('on');}
+function editUser(id){const u=userData.find(x=>x.id===id);if(!u)return;editId=id;document.getElementById('moUsrTitle').textContent='แก้ไขผู้ใช้';document.getElementById('uName').value=u.name;document.getElementById('uUser').value=u.username;document.getElementById('uEmail').value=u.email;document.getElementById('uPhone').value=u.phone||'';document.getElementById('uDept').value=u.dept;document.getElementById('uRole').value=u.role;if(u.img){const av=document.getElementById('moAvatar');av.innerHTML=`<img src="${u.img}" style="width:80px;height:80px;border-radius:50%;object-fit:cover">`;}document.getElementById('moUser')?.classList.add('on');}
+function saveUser(){
+  const name=document.getElementById('uName').value;if(!name){toast('กรุณากรอกชื่อ','','err');return;}
+  if(editId){const u=userData.find(x=>x.id===editId);if(u){u.name=name;u.username=document.getElementById('uUser').value;u.email=document.getElementById('uEmail').value;u.phone=document.getElementById('uPhone').value;u.dept=document.getElementById('uDept').value;u.role=document.getElementById('uRole').value;}}
+  else{userData.push({id:Date.now(),name,username:document.getElementById('uUser').value,email:document.getElementById('uEmail').value,phone:document.getElementById('uPhone').value||'',dept:document.getElementById('uDept').value||'',role:document.getElementById('uRole').value||'User',status:'active',lastLogin:'ยังไม่ได้เข้า',img:null});}
+  closeMo('moUser');renderUserTable();toast('บันทึกสำเร็จ','ข้อมูลผู้ใช้ถูกบันทึกแล้ว','ok');
+}
+function hUserImg(inp){
+  if(!inp.files[0])return;
+  const r=new FileReader();r.onload=e=>{const av=document.getElementById('moAvatar');av.innerHTML=`<img src="${e.target.result}" style="width:80px;height:80px;border-radius:50%;object-fit:cover">`;if(editId){const u=userData.find(x=>x.id===editId);if(u)u.img=e.target.result;}};r.readAsDataURL(inp.files[0]);
+}
+
+// ========== DELETE CONFIRM ==========
+function confirmDel(type,id,name){
+  deleteTarget={type,id};
+  document.getElementById('confirmMsg').textContent=`ต้องการลบ "${name}" ใช่หรือไม่?`;
+  document.getElementById('confirmBtn').onclick=()=>doDel();
+  document.getElementById('moConfirm')?.classList.add('on');
+}
+function doDel(){
+  const{type,id}=deleteTarget;
+  if(type==='asset'){const i=assets.findIndex(x=>x.id===id);if(i>-1){assets.splice(i,1);renderAssetTable(assets);}}
+  else if(type==='cat'){const i=catData.findIndex(x=>x.id===id);if(i>-1){catData.splice(i,1);renderCatTable();}}
+  else if(type==='loc'){const i=locData.findIndex(x=>x.id===id);if(i>-1){locData.splice(i,1);renderLocTable();}}
+  else if(type==='rep'){const i=repairData.findIndex(x=>x.id===id);if(i>-1){repairData.splice(i,1);renderRepTable();}}
+  else if(type==='bor'){const i=borrowData.findIndex(x=>x.id===id);if(i>-1){borrowData.splice(i,1);renderBorTable();}}
+  else if(type==='user'){const i=userData.findIndex(x=>x.id===id);if(i>-1){userData.splice(i,1);renderUserTable();}}
+  closeMo('moConfirm');toast('ลบสำเร็จ','รายการถูกลบแล้ว','ok');
+}
+function closeMo(id){document.getElementById(id)?.classList.remove('on');editId=null;}
+
+// ========== IMAGE HANDLING ==========
+function hAssetImg(inp,prevId){
+  const prev=document.getElementById(prevId);if(!prev)return;
+  Array.from(inp.files).forEach(f=>{
+    const r=new FileReader();r.onload=e=>{const img=document.createElement('img');img.src=e.target.result;img.className='prev-img';prev.appendChild(img);};r.readAsDataURL(f);
+  });
+}
+function openCamera(prevId){toast('กล้อง','รองรับบนอุปกรณ์มือถือเท่านั้น','ok');}
+
+// ========== QR CODE ==========
+function initQR(){updQR();}
+function updQR(){
+  const c=document.getElementById('qrC')?.value||'AS-00312';
+  const n=document.getElementById('qrN')?.value||'';
+  const l=document.getElementById('qrL')?.value||'';
+  document.getElementById('qrDC').textContent=c;
+  document.getElementById('qrDN').textContent=n;
+  document.getElementById('qrDL').textContent=l;
+  document.getElementById('qrOrg').textContent=document.getElementById('sbsn')?.textContent||'AssetHub Pro';
+  if(!window.QRCode)return;
+  const el=document.getElementById('qrcode');el.innerHTML='';
+  new QRCode(el,{text:`ASSET:${c}|${n}|${l}`,width:140,height:140,colorDark:'#0f172a',colorLight:'#ffffff'});
+}
+function updQRForAsset(code,name){setTimeout(()=>{const c=document.getElementById('qrC');const n=document.getElementById('qrN');if(c)c.value=code;if(n)n.value=name;updQR();},200);}
+
+// ========== SCANNER ==========
+function simScan(){toast('สแกน...','เปิดกล้อง','ok');setTimeout(()=>{showScanRes(assets[Math.floor(Math.random()*assets.length)]);},1500);}
+function manSearch(){const c=document.getElementById('manC')?.value?.trim();if(!c){toast('กรุณากรอกรหัส','','err');return;}const a=assets.find(x=>x.code.includes(c)||x.name.includes(c));if(a)showScanRes(a);else toast('ไม่พบข้อมูล','ไม่มีครุภัณฑ์ที่ตรงกัน','ok');}
+function showScanRes(a){
+  const el=document.getElementById('scanRes');if(!el)return;
+  const s=sMap[a.status]||{l:a.status,c:'ok'};
+  el.innerHTML=`<div style="padding:6px">
+    <div style="display:flex;align-items:center;gap:12px;padding:14px;background:var(--bg);border-radius:12px;margin-bottom:12px">
+      <div class="asset-img">${imgThumb(a.img)}</div>
+      <div style="flex:1"><div style="font-weight:700;font-size:14px">${a.name}</div><div style="font-family:monospace;font-size:11px;color:var(--txt2)">${a.code}</div></div>
+      <span class="bg ${s.c}">${s.l}</span>
+    </div>
+    <table style="width:100%;font-size:13px">
+      <tr><td style="color:var(--txt2);padding:5px 0;border-bottom:1px solid var(--bdr)">ประเภท</td><td style="text-align:right;border-bottom:1px solid var(--bdr)">${a.type}</td></tr>
+      <tr><td style="color:var(--txt2);padding:5px 0;border-bottom:1px solid var(--bdr)">ที่ตั้ง</td><td style="text-align:right;border-bottom:1px solid var(--bdr)">${a.loc}</td></tr>
+      <tr><td style="color:var(--txt2);padding:5px 0;border-bottom:1px solid var(--bdr)">มูลค่า</td><td style="text-align:right;font-weight:700;color:var(--p2);border-bottom:1px solid var(--bdr)">฿${a.value.toLocaleString()}</td></tr>
+      <tr><td style="color:var(--txt2);padding:5px 0">Serial No.</td><td style="text-align:right;font-family:monospace">${a.serial}</td></tr>
+    </table>
+    <div style="display:flex;gap:8px;margin-top:12px"><button class="btn bp" style="flex:1" onclick="toast('รายละเอียด','${a.name}','ok')">รายละเอียด</button><button class="btn bs" onclick="nav('qr');updQRForAsset('${a.code}','${a.name}')">QR Code</button></div>
+  </div>`;
+  toast('พบข้อมูล',a.name,'ok');
+}
+function imgThumb(img){if(img)return`<img src="${img}" style="width:100%;height:100%;object-fit:cover">`;return`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="width:18px;height:18px"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>`;}
+
+// ========== CHECKLIST ==========
+let checked=0;
+function initChecklist(){
+  const el=document.getElementById('chklist');if(!el||el.children.length>0)return;
+  el.innerHTML=checkItems.map((item,i)=>`<div style="display:flex;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid var(--bdr)"><div style="width:22px;height:22px;border-radius:6px;border:2px solid var(--bdr);cursor:pointer;display:flex;align-items:center;justify-content:center;transition:var(--tr);flex-shrink:0" id="ck${i}" class="${i<3?'ck-on':''}" onclick="togChk(${i})" style="${i<3?'background:var(--ok);border-color:var(--ok)':''}"><svg viewBox="0 0 24 24" fill="#fff" style="width:12px;height:12px;display:${i<3?'block':'none'}"><polyline points="20 6 9 17 4 12"/></svg></div><span style="font-size:13px">${item}</span></div>`).join('');
+  checked=3;updInsp();
+  document.querySelectorAll('[id^=ck]').forEach((el,i)=>{if(i<3){el.style.background='var(--ok)';el.style.borderColor='var(--ok)';}});
+}
+function togChk(i){
+  const el=document.getElementById('ck'+i);if(!el)return;
+  const on=el.classList.toggle('ck-on');
+  el.style.background=on?'var(--ok)':'';el.style.borderColor=on?'var(--ok)':'var(--bdr)';
+  el.querySelector('svg').style.display=on?'block':'none';
+  checked=document.querySelectorAll('.ck-on').length;updInsp();
+}
+function updInsp(){const p=Math.round(checked/checkItems.length*100);document.getElementById('ipct').textContent=p+'%';document.getElementById('ipcnt').textContent=checked;document.getElementById('ibar').style.width=p+'%';}
+
+// ========== IMPORT ==========
+function dov(e){e.preventDefault();document.getElementById('dz').classList.add('drag');}
+function dlv(){document.getElementById('dz').classList.remove('drag');}
+function drp(e){e.preventDefault();document.getElementById('dz').classList.remove('drag');if(e.dataTransfer.files[0])pFile(e.dataTransfer.files[0]);}
+function hFile(inp){if(inp.files[0])pFile(inp.files[0]);}
+function pFile(f){document.getElementById('fName').textContent=f.name;document.getElementById('fSz').textContent=(f.size/1024).toFixed(1)+' KB';document.getElementById('fPrev').style.display='block';toast('อ่านไฟล์','พร้อมนำเข้า','ok');}
+function doImport(){toast('นำเข้าสำเร็จ','45 รายการ ไม่มีข้อผิดพลาด','ok');cancelImport();}
+function cancelImport(){document.getElementById('fPrev').style.display='none';document.getElementById('fInp').value='';}
+
+// ========== REPORT CHARTS ==========
+let rP,rL;
+function initRCharts(){
+  if(!document.getElementById('rPie'))return;
+  if(rP)rP.destroy();if(rL)rL.destroy();
+  rP=new Chart(document.getElementById('rPie'),{type:'pie',data:{labels:['คอมพิวเตอร์','โสตทัศนูปกรณ์','สำนักงาน','ไฟฟ้า','อื่นๆ'],datasets:[{data:[68,35,42,28,39],backgroundColor:['#3b82f6','#06b6d4','#8b5cf6','#10b981','#f59e0b'],borderWidth:3,borderColor:'var(--card)'}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{font:{size:11}}}}}});
+  rL=new Chart(document.getElementById('rLine'),{type:'line',data:{labels:['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.'],datasets:[{label:'ยืม',data:[8,12,10,15,9],borderColor:'#3b82f6',backgroundColor:'rgba(59,130,246,.1)',tension:.4,fill:true},{label:'คืน',data:[6,10,12,13,7],borderColor:'#10b981',backgroundColor:'rgba(16,185,129,.1)',tension:.4,fill:true}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom'}},scales:{x:{grid:{display:false}},y:{grid:{color:'rgba(0,0,0,.04)'}}}}});
+}
+
+// ========== NOTIFICATIONS ==========
+function initNPanel(){
+  const el=document.getElementById('npl');if(!el)return;
+  const tm={err:'ee',warn:'we',info:'',ok:'ge'};
+  el.innerHTML=notifData.map(n=>`<div class="npi ${tm[n.t]||''}"><div class="npi-t">${n.title}</div><div class="npi-s">${n.sub}</div><div class="npi-tm">${n.time}</div></div>`).join('');
+  document.getElementById('ndt').style.display='block';
+}
+function toggleNP(){document.getElementById('np').classList.toggle('on');}
+function markRead(){document.getElementById('ndt').style.display='none';toast('อ่านแล้ว','ล้างการแจ้งเตือน','ok');}
+function initNE(){
+  const el=document.getElementById('neList');if(!el||el.children.length>0)return;
+  el.innerHTML=neData.map(n=>`<div class="ne-row"><div class="ne-info"><h4>${n.title}</h4><p>${n.desc}</p></div><div style="display:flex;gap:16px"><label style="display:flex;align-items:center;gap:5px;font-size:12px;color:var(--txt2)"><div class="tgl ${n.em?'on':''}" onclick="this.classList.toggle('on')"></div>📧</label><label style="display:flex;align-items:center;gap:5px;font-size:12px;color:var(--txt2)"><div class="tgl ${n.tg?'on':''}" onclick="this.classList.toggle('on')"></div>✈️</label></div></div>`).join('');
+}
+
+// ========== FLOOR PLAN ==========
+function initFP(){
+  const el=document.getElementById('fp');if(!el||el.children.length>0)return;
+  fpRooms.forEach(r=>{
+    const div=document.createElement('div');div.className='room';
+    div.style.cssText=`left:${r.x}%;top:${r.y}%;width:${r.w}%;height:${r.h}%;background:${r.col};`;
+    div.innerHTML=`<div class="rn">${r.label.split('\n')[0]}</div><div class="rc">${r.label.split('\n')[1]||''}</div>${r.count>0?`<div style="font-size:10px;margin-top:3px;font-weight:700;color:var(--p2)">${r.count} ชิ้น</div>`:''}`;
+    div.onclick=()=>{document.getElementById('roomDet').innerHTML=`<div style="padding:6px"><h3 style="font-size:15px;font-weight:700;margin-bottom:12px">${r.label.replace('\n',' - ')}</h3><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px"><div style="text-align:center;padding:14px;background:var(--bg);border-radius:10px"><div style="font-size:24px;font-weight:800;color:var(--p2)">${r.count}</div><div style="font-size:11px;color:var(--txt2)">ครุภัณฑ์</div></div><div style="text-align:center;padding:14px;background:var(--bg);border-radius:10px"><div style="font-size:24px;font-weight:800;color:var(--ok)">${Math.round(r.count*.9)}</div><div style="font-size:11px;color:var(--txt2)">ปกติ</div></div></div><button class="btn bp" style="width:100%" onclick="toast('ดูรายการ','${r.label.replace('\n',' ')}','ok')">ดูรายการครุภัณฑ์</button></div>`;};
+    el.appendChild(div);
+  });
+}
+
+// ========== SETTINGS ==========
+function stab(id,el){document.querySelectorAll('.stpg').forEach(p=>p.classList.remove('on'));document.querySelectorAll('.stab').forEach(t=>t.classList.remove('on'));document.getElementById(id)?.classList.add('on');if(el)el.classList.add('on');}
+function initCSwatches(){
+  const el=document.getElementById('cswatches');if(!el||el.children.length>0)return;
+  colorThemes.forEach((t,i)=>{const d=document.createElement('div');d.className='csw'+(i===0?' ch':'');d.style.background=`linear-gradient(135deg,${t.c1},${t.c3})`;d.title=t.n;d.onclick=()=>{document.querySelectorAll('.csw').forEach(s=>s.classList.remove('ch'));d.classList.add('ch');applyTheme(t);};el.appendChild(d);});
+  document.getElementById('ccol').addEventListener('input',function(){document.getElementById('chex').value=this.value;applyCC(this.value);});
+}
+function applyTheme(t){curTheme=t;setVars(t.c1,t.c2,t.c3);updCP(t.c1,t.c2,t.c3);}
+function applyCC(hex){if(!/^#[0-9a-fA-F]{6}$/.test(hex))return;const c1=adjBr(hex,-30);const c3=adjBr(hex,20);curTheme={c1,c2:hex,c3};document.getElementById('ccol').value=hex;document.querySelectorAll('.csw').forEach(s=>s.classList.remove('ch'));setVars(c1,hex,c3);updCP(c1,hex,c3);}
+function setVars(c1,c2,c3){const r=document.documentElement;r.style.setProperty('--p1',c1);r.style.setProperty('--p2',c2);r.style.setProperty('--p3',c3);r.style.setProperty('--grad',`linear-gradient(135deg,${c1},${c2} 55%,${c3})`);r.style.setProperty('--sbg',`linear-gradient(180deg,${c1},${c2} 55%,${c3} 100%)`);r.style.setProperty('--acl',c3);document.querySelector('.lbg').style.background=`linear-gradient(135deg,${c1},${c2} 40%,${c3} 100%)`;}
+function updCP(c1,c2,c3){const h=document.getElementById('cph');const b=document.getElementById('cpb');const btn=document.getElementById('cpbtn');if(h)h.style.background=`linear-gradient(135deg,${c1},${c2})`;if(b)b.style.background=`linear-gradient(180deg,${c2},${c3})`;if(btn)btn.style.background=`linear-gradient(135deg,${c1},${c3})`;}
+function adjBr(hex,amt){let r=parseInt(hex.slice(1,3),16),g=parseInt(hex.slice(3,5),16),b=parseInt(hex.slice(5,7),16);r=Math.max(0,Math.min(255,r+amt));g=Math.max(0,Math.min(255,g+amt));b=Math.max(0,Math.min(255,b+amt));return'#'+[r,g,b].map(x=>x.toString(16).padStart(2,'0')).join('');}
+function prvBrand(){const sn=document.getElementById('cfgSN').value||'AssetHub Pro';const on=document.getElementById('cfgON').value||'จัดการครุภัณฑ์';document.getElementById('prsn').textContent=sn;document.getElementById('pron').textContent=on;}
+function saveSettings(){
+  const sn=document.getElementById('cfgSN').value||'AssetHub Pro';const on=document.getElementById('cfgON').value||'จัดการครุภัณฑ์';
+  document.getElementById('sbsn').textContent=sn;document.getElementById('sbon').textContent=on;document.getElementById('lsn').textContent=sn;document.getElementById('lon').textContent=on;document.title=sn+' - ระบบจัดการครุภัณฑ์';document.getElementById('qrOrg').textContent=sn;
+  if(curLogo)applyLogo();toast('บันทึกสำเร็จ','การตั้งค่าถูกอัปเดตแล้ว','ok');
+}
+function hLogo(inp){if(!inp.files[0])return;const r=new FileReader();r.onload=e=>{curLogo=e.target.result;document.getElementById('lprev').src=e.target.result;document.getElementById('lprev').classList.add('sh');document.getElementById('lico').style.display='none';document.getElementById('ltxt').textContent='โลโก้ถูกอัปโหลดแล้ว';toast('โลโก้พร้อม','คลิก "ใช้โลโก้นี้" เพื่อนำไปใช้','ok');};r.readAsDataURL(inp.files[0]);}
+function applyLogo(){if(!curLogo){toast('ยังไม่มีโลโก้','กรุณาเลือกไฟล์','err');return;}const makeImg=(size)=>`<img src="${curLogo}" style="width:${size}px;height:${size}px;object-fit:cover;border-radius:${size/3}px">`;document.getElementById('sbli').innerHTML=makeImg(42);document.getElementById('llw').innerHTML=makeImg(72);const px=document.getElementById('prbx');if(px)px.innerHTML=makeImg(36);toast('ใช้โลโก้สำเร็จ','โลโก้ถูกอัปเดตทั่วทั้งระบบ','ok');}
+function rmLogo(){curLogo=null;document.getElementById('lprev').classList.remove('sh');document.getElementById('lico').style.display='block';document.getElementById('ltxt').textContent='คลิกหรือลากไฟล์โลโก้';const svg='<svg viewBox="0 0 24 24" fill="currentColor" style="width:22px;height:22px;fill:#fff"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>';document.getElementById('sbli').innerHTML=svg;document.getElementById('llw').innerHTML='<svg viewBox="0 0 24 24" style="width:36px;height:36px;fill:#fff"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>';}
+function updCode(){const p=document.getElementById('pfx')?.value||'AS-';const d=parseInt(document.getElementById('dgt')?.value)||5;const s=parseInt(document.getElementById('cst')?.value)||1;document.getElementById('cdprev').textContent=p+String(s).padStart(d,'0');}
+function initSysHist(){const el=document.getElementById('sysHist');if(!el)return;const tc={ok:'var(--ok)',info:'var(--p4)',warn:'var(--warn)'};el.innerHTML=sysHistData.map(h=>`<div style="display:flex;gap:12px;padding:10px;border-radius:10px;transition:var(--tr)" onmouseover="this.style.background='var(--bg)'" onmouseout="this.style.background=''"><div style="width:8px;height:8px;border-radius:50%;background:${tc[h.t]||'var(--p4)'};flex-shrink:0;margin-top:6px"></div><div style="flex:1"><div style="font-size:13px;font-weight:600">${h.action}</div><div style="font-size:11px;color:var(--txt2)">${h.user} • ${h.time}</div></div></div>`).join('');}
+
+// ========== TOAST ==========
+function toast(title,msg,type='ok'){
+  clearTimeout(toastT);
+  const t=document.getElementById('tst');
+  document.getElementById('ttit').textContent=title;document.getElementById('tmsg').textContent=msg;
+  t.className='toast'+(type==='warn'?' tw':type==='err'?' te':'')+' sh';
+  const col=type==='ok'?'var(--ok)':type==='warn'?'var(--warn)':'var(--err)';
+  document.getElementById('ttic').innerHTML=type==='ok'?`<svg viewBox="0 0 24 24" fill="none" stroke="${col}" stroke-width="2" style="width:20px"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>`:`<svg viewBox="0 0 24 24" fill="none" stroke="${col}" stroke-width="2" style="width:20px"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>`;
+  toastT=setTimeout(()=>t.classList.remove('sh'),3500);
+}
+
+// ========== DARK MODE ==========
+function toggleDark(){const d=document.documentElement;const dk=d.getAttribute('data-theme')==='dark';d.setAttribute('data-theme',dk?'':'dark');const i=document.getElementById('dico');i.innerHTML=dk?'<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>':`<circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>`;}
+
+// Close notification panel outside click
+document.addEventListener('click',e=>{const p=document.getElementById('np');if(p?.classList.contains('on')&&!p.contains(e.target)&&!e.target.closest('.ib'))p.classList.remove('on');});
+// Close modal on overlay click
+document.querySelectorAll('.mo').forEach(m=>{m.addEventListener('click',e=>{if(e.target===m)m.classList.remove('on');});});
+</script>
+</body>
+</html>
